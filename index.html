@@ -688,7 +688,7 @@
 <div id="loadingMsg" class="hidden">
   <div class="spinner"></div>
   Tahta yükleniyor...<br>
-  <span style="color:#aaa;font-size:12px;">Sunucu uyuyor olabilir, bu 30-60 saniye sürebilir.</span>
+  <span style="color:#aaa;font-size:12px;">Sunucuya bağlanılmaya çalışılıyor lütfen bekleyiniz.</span>
 </div>
 <div id="topBar" class="hud hidden">
   <div id="topLeftBar">
@@ -1007,7 +1007,6 @@ function startCooldown(){
    {date:"...", text:"..."} satırı eklemen yeterli, başka bir şeye
    dokunmana gerek yok. */
 const announcements = [
-  { date: "09.09.2026", text: "Oyuna girdiğinizde tuval boş görünüyorsa panik yapmayın — sunucumuz ücretsiz olduğu için biraz kullanılmadığında uyuyor ve uyanması 30 saniye ile 1 dakika arasında sürebiliyor. Bu sürede lütfen bekleyin, tahtanız otomatik olarak yüklenecektir. Yaşanan aksaklıklardan dolayı özür diliyoruz, iyi eğlenceler dileriz!" },
   { date: "09.09.2026", text: "PixelTur V2 yeniden açıldı! Artık verileriniz kalıcı olarak saklanıyor." }
 ];
 
@@ -1567,7 +1566,7 @@ function handleHumanOk(){
   closeHumanModal();
   if(humanReason==="place" && lastPlaceMsg && socket.readyState===WebSocket.OPEN){
     socket.send(JSON.stringify(lastPlaceMsg)); startCooldown(); showToast("Doğrulandı, piksel yerleştirildi.");
-  } else if(humanReason==="register"){
+  } else if(humanReason==="register" || humanReason==="login"){
     document.getElementById("authForm").requestSubmit();
   }
   humanReason=null;
