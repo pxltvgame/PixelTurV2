@@ -651,6 +651,28 @@
   /* Mavi Jel: r harfinin mavisi */
   :root[data-skin="blue"]{--win-bg:#0e0e55;--win-fg:#eef0ff;--win-border:#02021a;--bar-bg:#3a3af0;--btn-bg:#3030d8;--btn-fg:#ffffff;--input-bg:#08083a;--name-bg:#25257a;--name-fg:#c8ccff;--muted:#a9afee;--link:#8fd8ff;--row-bg:#18186a}
   :root[data-skin="blue"] #mainMenu{background-image:radial-gradient(circle,#fff 0 2.5px,transparent 3.5px),radial-gradient(circle,#fff 0 4px,transparent 5px),radial-gradient(circle,#fff 0 2px,transparent 3px),radial-gradient(circle,#fff 0 3px,transparent 4px),radial-gradient(circle,#fff 0 2px,transparent 3px),linear-gradient(135deg,#4a4aff 0%,#2323c0 55%,#0b0b52 100%);background-position:8% 14%,92% 86%,93% 36%,7% 72%,88% 12%,0 0}
+
+  /* ===== Sablon (overlay) ===== */
+  #overlayCanvas{position:fixed;left:0;top:0;pointer-events:none;transform-origin:0 0;image-rendering:pixelated;display:block;background:transparent}
+  #tplPanel{position:fixed;inset:0;z-index:135;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:rgba(0,0,0,.4)}
+  #tplInner{background:var(--win-bg);color:var(--win-fg);border:1px solid var(--win-border);padding:18px 20px;max-width:400px;width:100%;box-sizing:border-box;font-family:Arial,sans-serif;max-height:92vh;overflow-y:auto}
+  #tplInner h2{background:var(--bar-bg);border:1px solid var(--win-border);padding:6px 8px;font-size:16px;margin:0 0 10px 0}
+  #tplInner .tplHelp{font-size:13px;color:var(--muted);margin:0 0 10px}
+  .tplGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+  .tplGrid label{display:flex;flex-direction:column;font-size:13px;font-weight:bold;gap:3px}
+  .tplGrid input[type=number]{width:100%;box-sizing:border-box;padding:5px;font-size:15px;background:var(--input-bg);color:var(--win-fg);border:1px solid var(--win-border)}
+  .tplRow{display:flex;align-items:center;gap:8px;margin:8px 0;font-size:14px;font-weight:bold}
+  .tplRow input[type=range]{flex:1}
+  .tplBtns{display:flex;gap:8px;margin-top:10px}
+  .tplBtns button,#closeTplBtn{flex:1;padding:8px;background:var(--btn-bg);color:var(--btn-fg);border:1px solid var(--win-border);font-weight:bold;cursor:pointer}
+  #closeTplBtn{width:100%;margin-top:10px}
+  /* ===== 2027 Yilbasi temasi + kar ===== */
+  #snowCanvas{background:transparent;position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:112;display:none}
+  #nyBanner{display:none;margin:-4px 0 6px;font-size:20px;font-weight:bold;color:#ffd166;text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 14px rgba(255,209,102,.55);letter-spacing:.5px}
+  :root[data-skin="newyear"] #nyBanner{display:block}
+  :root[data-skin="newyear"]{--win-bg:#0f2a24;--win-fg:#f4fff8;--win-border:#04100c;--bar-bg:#c1121f;--btn-bg:#d62839;--btn-fg:#ffffff;--input-bg:#0a1d19;--name-bg:#1f4a3d;--name-fg:#ffd9a0;--muted:#a7cfc0;--link:#ffd166;--row-bg:#163a31}
+  :root[data-skin="newyear"] #mainMenu{background-image:radial-gradient(circle,#fff 0 1.5px,transparent 2.5px),radial-gradient(circle,#fff 0 2.5px,transparent 3.5px),radial-gradient(circle,#ffe9a8 0 1.5px,transparent 2.5px),radial-gradient(circle,#fff 0 2px,transparent 3px),radial-gradient(circle,#fff 0 1.5px,transparent 2.5px),radial-gradient(ellipse 130% 26% at 50% 112%,#f6fbff 0 62%,transparent 63%),linear-gradient(180deg,#06122b 0%,#0b2545 55%,#16406b 100%);background-size:14px 14px,10px 10px,8px 8px,12px 12px,9px 9px,100% 100%,100% 100%;background-position:8% 10%,92% 18%,22% 30%,78% 40%,50% 6%,0 0,0 0}
+  :root[data-skin="newyear"] #menuTitle{color:#fff}
 </style>
 </head>
 <body>
@@ -685,6 +707,8 @@
 
 
 <canvas id="board"></canvas>
+<canvas id="overlayCanvas"></canvas>
+<canvas id="snowCanvas"></canvas>
 <div id="loadingMsg" class="hidden">
   <div class="spinner"></div>
   Tahta yükleniyor...<br>
@@ -729,6 +753,7 @@
   <!-- Logo dosyası placeturk-logo.jpg olarak proje klasöründe duruyor. -->
   <img id="menuLogo" src="placeturk-logo.jpg" alt="PixelTur V2 logo" onerror="this.style.display='none'">
   <h1 id="menuTitle">PixelTur V2</h1>
+  <p id="nyBanner">Mutlu Yıllar 2027!</p>
   <p id="menuSubtitle">Türkiye'nin r/place tarzı ortak piksel tahtası</p>
   <p id="menuOnline"><span class="dot"></span>- kişi çevrimiçi</p>
   <p id="menuTotal">Toplam Atılan Pixel: -</p>
@@ -783,10 +808,25 @@
 </div>
 
 <div id="skinPanel" class="hidden"><div id="skinInner"><h2>Diğer Temalar</h2><div id="skinList"></div><button id="closeSkinBtn" type="button">Kapat</button></div></div>
+<div id="tplPanel" class="hidden"><div id="tplInner">
+  <h2>Şablon (Overlay)</h2>
+  <p class="tplHelp">Bir resmi tahtanın üstüne yarı saydam yerleştir, üstünden çizerek takip et. Resim sadece sende görünür, tahtayı değiştirmez.</p>
+  <input type="file" id="tplFile" accept="image/png,image/jpeg,image/gif,image/webp">
+  <div class="tplGrid">
+    <label>Genişlik<input type="number" id="tplW" min="1" max="200" value="40"></label>
+    <label>X<input type="number" id="tplX" min="0" max="199" value="0"></label>
+    <label>Y<input type="number" id="tplY" min="0" max="199" value="0"></label>
+  </div>
+  <label class="tplRow">Opaklık <input type="range" id="tplOp" min="10" max="100" value="60"></label>
+  <label class="tplRow"><input type="checkbox" id="tplShow" checked> Şablonu göster</label>
+  <div class="tplBtns"><button type="button" id="tplCenter">Ekranın ortasına koy</button><button type="button" id="tplClear">Kaldır</button></div>
+  <button type="button" id="closeTplBtn">Kapat</button>
+</div></div>
 <div id="settingsPanel" class="hidden">
   <div id="settingsPanelInner">
     <h2>Ayarlar</h2>
     <div class="setRow"><span>Tema</span><button id="setThemeBtn" type="button"></button></div>
+    <div class="setRow"><span>Şablon (Overlay)</span><button id="setTplBtn" type="button">Aç</button></div>
     <div class="setRow"><span>Diğer Temalar</span><button id="setSkinBtn" type="button">Seç</button></div>
     <div class="setRow"><span>Ses bildirimi (cooldown)</span><button id="setSoundBtn" type="button"></button></div>
     <div class="setRow"><span>Titreşim</span><button id="setVibBtn" type="button"></button></div>
@@ -1088,6 +1128,7 @@ applyTheme((()=>{try{return localStorage.getItem("placeturk_theme");}catch(e){re
 /* Logo renklerinden turetilmis temalar */
 let myPixels=0;
 const SKINS=[
+  {id:"newyear",name:"2027 Yılbaşı (kar yağışlı)",mode:"dark",need:0,sw:"linear-gradient(135deg,#c1121f,#0b6b3a)"},
   {id:"blue",name:"Mavi Jel",mode:"dark",need:100,sw:"linear-gradient(135deg,#4a4aff,#1a1aa8)"},
   {id:"red",name:"Kırmızı Jel",mode:"dark",need:150,sw:"linear-gradient(135deg,#ff0000,#8a0000)"},
   {id:"purple",name:"Mor Jel",mode:"dark",need:175,sw:"linear-gradient(135deg,#6a17b8,#c026f0)"},
@@ -1100,10 +1141,68 @@ function onMyPixels(n){
   const cur=SKINS.find(s=>s.id===document.documentElement.dataset.skin);
   if(cur && !skinOpen(cur)) applySkin(null);
 }
+/* ===== Gercekci kar yagisi: derinlik katmanli, ruzgarli, yumusak kenarli ===== */
+var snowState={on:false,flakes:[],raf:0,last:0,t:0,w:0,h:0,dpr:1,soft:null,crystal:null,enabled:true};
+try{ snowState.enabled=localStorage.getItem("pt_snow")!=="0" && !(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches&&localStorage.getItem("pt_snow")===null); }catch(e){}
+function snowSprites(){
+  if(snowState.soft) return;
+  const s=document.createElement("canvas"); s.width=s.height=64; const c=s.getContext("2d");
+  const g=c.createRadialGradient(32,32,0,32,32,32); g.addColorStop(0,"rgba(255,255,255,1)"); g.addColorStop(.35,"rgba(255,255,255,.85)"); g.addColorStop(1,"rgba(255,255,255,0)");
+  c.fillStyle=g; c.fillRect(0,0,64,64); snowState.soft=s;
+  const k=document.createElement("canvas"); k.width=k.height=64; const d=k.getContext("2d");
+  d.translate(32,32); d.strokeStyle="rgba(255,255,255,.95)"; d.lineWidth=2.2; d.lineCap="round";
+  for(let i=0;i<6;i++){ d.rotate(Math.PI/3); d.beginPath(); d.moveTo(0,0); d.lineTo(0,26); d.moveTo(0,15); d.lineTo(7,21); d.moveTo(0,15); d.lineTo(-7,21); d.stroke(); }
+  const g2=d.createRadialGradient(0,0,0,0,0,8); g2.addColorStop(0,"rgba(255,255,255,.9)"); g2.addColorStop(1,"rgba(255,255,255,0)"); d.fillStyle=g2; d.fillRect(-8,-8,16,16);
+  snowState.crystal=k;
+}
+function snowFlake(initial){
+  const z=Math.random(), n=snowState;
+  return {x:Math.random()*n.w, y:initial?Math.random()*n.h:-20-Math.random()*40, z,
+    size:(1.6+z*z*7.5)*(0.8+Math.random()*0.5),            // uzak = kucuk, yakin = buyuk
+    vy:(22+z*70)*(0.8+Math.random()*0.5),                  // px/sn
+    ph:Math.random()*6.283, fr:0.5+Math.random()*0.9, amp:6+z*20,
+    op:0.28+z*0.6, rot:Math.random()*6.283, vr:(Math.random()-.5)*0.8, crystal:z>0.9&&Math.random()<.6};
+}
+function snowResize(){
+  const c=document.getElementById("snowCanvas"), n=snowState;
+  n.dpr=Math.min(window.devicePixelRatio||1,2); n.w=window.innerWidth; n.h=window.innerHeight;
+  c.width=Math.round(n.w*n.dpr); c.height=Math.round(n.h*n.dpr);
+  const want=Math.min(240,Math.round(n.w*n.h/6500));
+  while(n.flakes.length<want) n.flakes.push(snowFlake(true));
+  n.flakes.length=Math.min(n.flakes.length,want);
+}
+function snowFrame(ts){
+  const n=snowState; if(!n.on) return;
+  n.raf=requestAnimationFrame(snowFrame);
+  const dt=Math.min(0.05,(ts-(n.last||ts))/1000); n.last=ts; n.t+=dt;
+  const c=document.getElementById("snowCanvas"), ctx=c.getContext("2d");
+  ctx.setTransform(n.dpr,0,0,n.dpr,0,0); ctx.clearRect(0,0,n.w,n.h);
+  const gust=Math.sin(n.t*0.21)*18+Math.sin(n.t*0.53+1.3)*9;   // yavas esen ruzgar
+  for(const f of n.flakes){
+    f.y+=f.vy*dt;
+    f.x+=gust*(0.3+f.z)*dt+Math.cos(n.t*f.fr+f.ph)*f.amp*dt;
+    f.rot+=f.vr*dt;
+    if(f.y>n.h+20||f.x<-30||f.x>n.w+30){ const nf=snowFlake(false); if(f.x<-30) nf.x=n.w+10; else if(f.x>n.w+30) nf.x=-10; Object.assign(f,nf); }
+    ctx.globalAlpha=f.op;
+    if(f.crystal){ ctx.save(); ctx.translate(f.x,f.y); ctx.rotate(f.rot); ctx.drawImage(n.crystal,-f.size,-f.size,f.size*2,f.size*2); ctx.restore(); }
+    else { const s=f.size*(f.z>0.8?1.25:1); ctx.drawImage(n.soft,f.x-s,f.y-s,s*2,s*2); } // yakin taneler odak disi gibi yumusak
+  }
+  ctx.globalAlpha=1;
+}
+function setSnow(active){
+  const c=document.getElementById("snowCanvas"), n=snowState;
+  const run=!!active&&n.enabled;
+  if(run&&!n.on){ snowSprites(); n.on=true; c.style.display="block"; snowResize(); n.last=0; n.raf=requestAnimationFrame(snowFrame); }
+  else if(!run&&n.on){ n.on=false; cancelAnimationFrame(n.raf); c.style.display="none"; n.flakes.length=0; }
+  else if(!run){ c.style.display="none"; }
+}
+window.addEventListener("resize",()=>{ if(snowState.on) snowResize(); });
+document.addEventListener("visibilitychange",()=>{ const n=snowState; if(document.hidden){ if(n.on){ cancelAnimationFrame(n.raf);} } else if(n.on){ n.last=0; n.raf=requestAnimationFrame(snowFrame); } });
 function applySkin(id){
   const s=SKINS.find(x=>x.id===id);
   if(s){ document.documentElement.dataset.skin=s.id; applyTheme(s.mode); try{localStorage.setItem("placeturk_skin",s.id);}catch(e){} }
   else { delete document.documentElement.dataset.skin; try{localStorage.removeItem("placeturk_skin");}catch(e){} }
+  setSnow(!!s && s.id==="newyear");
 }
 try{ applySkin(localStorage.getItem("placeturk_skin")); }catch(e){}
 function toggleTheme(){ if(document.documentElement.dataset.skin) applySkin(null); applyTheme(document.documentElement.dataset.theme==="dark"?"light":"dark"); }
@@ -1122,6 +1221,8 @@ function openSkinPanel(){
     if(!lockText) b.addEventListener("click",()=>{ fn(); skinPanel.classList.add("hidden"); if(typeof refreshSettingsUI==="function") refreshSettingsUI(); });
     list.appendChild(b); };
   SKINS.forEach(s=>mk(s.name,s.sw,cur===s.id,()=>applySkin(s.id),skinOpen(s)?null:` ${Math.min(myPixels,s.need)}/${s.need}`));
+  if(cur==="newyear"){ const tb=document.createElement("button"); tb.type="button"; tb.className="skinItem"; tb.textContent="Kar efekti: "+(snowState.enabled?"Açık":"Kapalı");
+    tb.addEventListener("click",()=>{ snowState.enabled=!snowState.enabled; try{localStorage.setItem("pt_snow",snowState.enabled?"1":"0");}catch(e){} setSnow(true); tb.textContent="Kar efekti: "+(snowState.enabled?"Açık":"Kapalı"); }); list.appendChild(tb); }
   const dark=document.documentElement.dataset.theme==="dark";
   mk("Varsayılan Açık","#f4f4f4",!cur&&!dark,()=>{applySkin(null);applyTheme("light");});
   mk("Varsayılan Koyu","#1b1b1b",!cur&&dark,()=>{applySkin(null);applyTheme("dark");});
@@ -2269,6 +2370,65 @@ function applyPixel(x,y,color){
    anda tıkladığın yer ile boyanan piksel birbirini tutmuyordu - "pixel
    atmak zor" şikayetinin asıl sebebi buydu. Aşağıda transform-origin
    sabit 0,0 kabul edilip offsetX/offsetY tek bir yerden hesaplanıyor. */
+/* ===== Sablon (overlay) ===== */
+const ovCanvas=document.getElementById("overlayCanvas"), ovCtx=ovCanvas.getContext("2d");
+ovCanvas.width=canvas.width; ovCanvas.height=canvas.height;
+const tpl={img:null,w:40,x:0,y:0,op:60,show:true};
+function drawTemplate(){
+  ovCtx.clearRect(0,0,ovCanvas.width,ovCanvas.height);
+  if(!tpl.img||!tpl.show) return;
+  const w=tpl.w, h=Math.max(1,Math.round(tpl.img.height*w/tpl.img.width));
+  const off=document.createElement("canvas"); off.width=w; off.height=h;
+  const o=off.getContext("2d"); o.imageSmoothingQuality="high"; o.drawImage(tpl.img,0,0,w,h);
+  ovCtx.imageSmoothingEnabled=false; ovCtx.globalAlpha=tpl.op/100;
+  ovCtx.drawImage(off,tpl.x*cellSize,tpl.y*cellSize,w*cellSize,h*cellSize);
+  ovCtx.globalAlpha=1;
+}
+function saveTemplate(){
+  try{
+    if(!tpl.img){ localStorage.removeItem("pt_tpl"); return; }
+    localStorage.setItem("pt_tpl",JSON.stringify({w:tpl.w,x:tpl.x,y:tpl.y,op:tpl.op,show:tpl.show,img:tpl.img.toDataURL("image/png")}));
+  }catch(e){}
+}
+const tplEl={w:document.getElementById("tplW"),x:document.getElementById("tplX"),y:document.getElementById("tplY"),op:document.getElementById("tplOp"),show:document.getElementById("tplShow")};
+function tplSyncInputs(){ tplEl.w.value=tpl.w; tplEl.x.value=tpl.x; tplEl.y.value=tpl.y; tplEl.op.value=tpl.op; tplEl.show.checked=tpl.show; }
+function tplReadInputs(){
+  const n=(el,min,max,def)=>{ const v=parseInt(el.value,10); return isNaN(v)?def:Math.min(max,Math.max(min,v)); };
+  tpl.w=n(tplEl.w,1,gridSize,tpl.w); tpl.x=n(tplEl.x,0,gridSize-1,tpl.x); tpl.y=n(tplEl.y,0,gridSize-1,tpl.y);
+  tpl.op=n(tplEl.op,10,100,60); tpl.show=tplEl.show.checked; drawTemplate(); saveTemplate();
+}
+Object.values(tplEl).forEach(el=>el.addEventListener("input",tplReadInputs));
+document.getElementById("tplFile").addEventListener("change",e=>{
+  const f=e.target.files&&e.target.files[0]; if(!f) return;
+  if(!/^image\/(png|jpeg|gif|webp)$/.test(f.type)||f.size>5*1024*1024){ showToast("Geçerli bir resim seç (png, jpeg, gif, webp; en fazla 5 MB)."); return; }
+  const url=URL.createObjectURL(f), im=new Image();
+  im.onload=()=>{
+    const m=Math.min(1,256/Math.max(im.width,im.height)), c=document.createElement("canvas");
+    c.width=Math.max(1,Math.round(im.width*m)); c.height=Math.max(1,Math.round(im.height*m));
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height); URL.revokeObjectURL(url);
+    tpl.img=c; tpl.show=true; tpl.w=Math.min(tpl.w,gridSize); tplSyncInputs(); drawTemplate(); saveTemplate();
+  };
+  im.onerror=()=>{ URL.revokeObjectURL(url); showToast("Resim açılamadı."); };
+  im.src=url;
+});
+document.getElementById("tplCenter").addEventListener("click",()=>{
+  const cx=Math.floor((window.innerWidth/2-offsetX)/(cellSize*scale)), cy=Math.floor((window.innerHeight/2-offsetY)/(cellSize*scale));
+  const h=tpl.img?Math.max(1,Math.round(tpl.img.height*tpl.w/tpl.img.width)):0;
+  tpl.x=Math.max(0,Math.min(gridSize-1,cx-Math.floor(tpl.w/2))); tpl.y=Math.max(0,Math.min(gridSize-1,cy-Math.floor(h/2)));
+  tplSyncInputs(); drawTemplate(); saveTemplate();
+});
+document.getElementById("tplClear").addEventListener("click",()=>{ tpl.img=null; document.getElementById("tplFile").value=""; drawTemplate(); saveTemplate(); });
+const tplPanel=document.getElementById("tplPanel");
+document.getElementById("closeTplBtn").addEventListener("click",()=>tplPanel.classList.add("hidden"));
+tplPanel.addEventListener("click",e=>{ if(e.target===tplPanel) tplPanel.classList.add("hidden"); });
+document.getElementById("setTplBtn").addEventListener("click",()=>{ document.getElementById("settingsPanel").classList.add("hidden"); tplSyncInputs(); tplPanel.classList.remove("hidden"); });
+try{
+  const sv=JSON.parse(localStorage.getItem("pt_tpl")||"null");
+  if(sv&&typeof sv.img==="string"&&/^data:image\/png;base64,[A-Za-z0-9+\/=]+$/.test(sv.img)){
+    const im=new Image(); im.onload=()=>{ const c=document.createElement("canvas"); c.width=im.width; c.height=im.height; c.getContext("2d").drawImage(im,0,0);
+      tpl.img=c; tpl.w=sv.w|0||40; tpl.x=sv.x|0; tpl.y=sv.y|0; tpl.op=sv.op|0||60; tpl.show=sv.show!==false; drawTemplate(); }; im.src=sv.img;
+  }
+}catch(e){}
 let scale=1, minScale=0.3, maxScale=24;
 let offsetX=0, offsetY=0;
 let isDragging=false, dragMoved=false, startX=0, startY=0;
@@ -2277,6 +2437,7 @@ let selected=null; // {x,y}: onay bekleyen hücre
 
 function updateTransform(){
   canvas.style.transform=`translate(${offsetX}px,${offsetY}px) scale(${scale})`;
+  ovCanvas.style.transform=canvas.style.transform;
 }
 
 /* Sayfa ilk açıldığında (ve döndürüldüğünde) tüm tahtayı ekrana ortala.
