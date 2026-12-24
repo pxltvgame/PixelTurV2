@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, minimum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>PixelTur V2</title>
-<link rel="icon" type="image/jpeg" href="placeturk-logo-ny.jpg">
+<link rel="icon" type="image/jpeg" href="placeturk-logo.jpg">
 <style>
   html, body { margin:0; height:100%; overflow:hidden; background:#111; }
   canvas { background:#fff; display:block; touch-action:none; transform-origin:0 0; }
@@ -441,11 +441,11 @@
   /* ===== PixelPlanet tarzı HUD / menü / pencere ===== */
   *{border-radius:0 !important}
   .spinner,.chatBadge{border-radius:50% !important}
-  #topLeftBar,#fitBtn,#onlineBadge,#coordBox,#cooldown,#inGameChatBtn{background:var(--btn-bg);color:var(--btn-fg);border:1px solid var(--win-border);box-shadow:none}
+  #topLeftBar,#fitBtn,#onlineBadge,#coordBox,#cooldown,#inGameChatBtn,#tplQuick{background:var(--btn-bg);color:var(--btn-fg);border:1px solid var(--win-border);box-shadow:none}
   #topLeftBar{cursor:default;padding:3px 8px 3px 3px;gap:6px}
   #gameMenuBtn{width:30px;height:28px;font-size:18px;cursor:pointer;padding:0;line-height:1;background:var(--btn-bg);color:var(--btn-fg);border:1px solid var(--win-border)}
   #founderText{color:var(--btn-fg);font-size:13px}
-  #onlineBadge,#coordBox{font-size:16px;padding:6px 10px}
+  #onlineBadge,#coordBox,#tplQuick{font-size:16px;padding:6px 10px}
   #bottomLeftInfo{position:fixed;left:10px;bottom:80px;z-index:10;display:flex;flex-direction:column;gap:6px;align-items:flex-start;pointer-events:none}
   #bottomLeftInfo>*{pointer-events:auto}
   #cooldown.cdReady{color:#0a7a2f} #cooldown.cdWait{color:#b00020}
@@ -490,7 +490,7 @@
   .modDelBtn{background:transparent;border:0;cursor:pointer;font-size:13px;padding:0 0 0 6px;flex-shrink:0}
   @media (max-width:768px){
     #bottomLeftInfo{flex-direction:row;gap:4px}
-    #onlineBadge,#coordBox{font-size:13px;padding:4px 8px}
+    #onlineBadge,#coordBox,#tplQuick{font-size:13px;padding:4px 8px}
   }
 
   /* Mobilde butonları büyüt */
@@ -672,7 +672,7 @@
   .tplNudge button{flex:0 0 38px;padding:6px 0;background:var(--btn-bg);color:var(--btn-fg);border:1px solid var(--win-border);font-weight:bold;cursor:pointer;font-size:16px}
   .tplNudge #tplPick{flex:1;font-size:13px}
   #tplProgress{font-size:13px;font-weight:bold;margin:8px 0 2px;min-height:18px}
-  #tplQuick{background:#222;color:#ddd;border:1px solid #555;padding:6px 10px;font-size:13px;font-weight:bold;cursor:pointer;border-radius:6px}
+  #tplQuick{font-weight:bold;cursor:pointer;font-family:inherit}
   .tplBtns{display:flex;gap:8px;margin-top:10px}
   .tplBtns button,#closeTplBtn{flex:1;padding:8px;background:var(--btn-bg);color:var(--btn-fg);border:1px solid var(--win-border);font-weight:bold;cursor:pointer}
   #closeTplBtn{width:100%;margin-top:10px}
@@ -741,7 +741,7 @@
 <div id="topBar" class="hud hidden">
   <div id="topLeftBar">
     <button id="gameMenuBtn" type="button" title="Menü"><svg class="ic solo"><use href="#i-chevron"/></svg></button>
-    <img id="gameLogo" src="placeturk-logo-ny.jpg" alt="PixelTur V2">
+    <img id="gameLogo" src="placeturk-logo.jpg" alt="PixelTur V2">
     <span id="founderText">PixelTur V2</span>
   </div>
   <button id="fitBtn">
@@ -775,8 +775,8 @@
 </div>
 
 <div id="mainMenu">
-  <!-- Logo dosyası placeturk-logo-ny.jpg olarak proje klasöründe duruyor. -->
-  <img id="menuLogo" src="placeturk-logo-ny.jpg" alt="PixelTur V2 logo" onerror="this.style.display='none'">
+  <!-- Logo dosyası placeturk-logo.jpg olarak proje klasöründe duruyor. -->
+  <img id="menuLogo" src="placeturk-logo.jpg" alt="PixelTur V2 logo" onerror="this.style.display='none'">
   <h1 id="menuTitle">PixelTur V2</h1>
   <p id="nyBanner">Mutlu Yıllar 2027!</p>
   <p id="nyCount"></p>
