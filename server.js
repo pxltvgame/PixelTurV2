@@ -31,6 +31,10 @@ const IMG_URI_REGEX = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+\/]+={
 function isImageUri(v) { return typeof v === "string" && IMG_URI_REGEX.test(v); }
 // kontrol karakterleri, sifir genislikli ve yon degistiren (RTL override) karakterler
 const BAD_CHARS = /[\u0000-\u0009\u000b-\u001f\u007f\u200b-\u200f\u2028-\u202e\u2060-\u2069\ufeff]/g;
+const RECHECK_PIXELS = Number(process.env.RECHECK_PIXELS) || 60;   // her N pikselde bir insan dogrulamasi
+const RECHECK_MS = 30 * 60 * 1000;                                 // veya 30 dakikada bir
+const loginFailsByIp = new Map();                                  // ip -> {n, ts}
+const COMMON_PASSWORDS = new Set(["12345678","123456789","1234567890","password","password1","qwerty123","11111111","iloveyou","87654321","qwertyuiop","abcd1234","pixeltur","pixeltur1"]);
 const failedLogins = new Map(); // usernameLower -> {n, ts, until}
 const LOGIN_FAIL_LIMIT = 8, LOGIN_LOCK_MS = 5 * 60 * 1000;
 const MAX_TOTAL_CONN = 1500;
@@ -160,7 +164,7 @@ function allowMessage(ws) {
   return true;
 }
 // DB'ye dokunan agir islemler icin ayri (daha siki) limitler: baglanti basina + tum sunucu
-const HEAVY_TYPES = new Set(["get_profile","get_avatar","list_clans","clan_history","list_friends","refresh_clans","list_clan_invites","send_friend_request","respond_friend_request","create_clan","join_clan","update_profile","invite_to_clan"]);
+const HEAVY_TYPES = new Set(["get_profile","get_avatar","get_user_clan","list_clans","clan_history","list_friends","refresh_clans","list_clan_invites","send_friend_request","respond_friend_request","create_clan","join_clan","update_profile","invite_to_clan"]);
 const HEAVY_GLOBAL_PER_SEC = Number(process.env.HEAVY_GLOBAL_PER_SEC) || 150;
 const GLOBAL_MSG_PER_SEC = Number(process.env.GLOBAL_MSG_PER_SEC) || 1500;
 let heavySec = 0, heavyN = 0, globSec = 0, globN = 0;
@@ -195,6 +199,7 @@ setInterval(() => {
     if (f.length) newConnLog.set(ip, f); else newConnLog.delete(ip);
   }
   for (const [ip, st] of strikesByIp) if (now - st.ts > 60000) strikesByIp.delete(ip);
+  for (const [ip, f] of loginFailsByIp) if (now - f.ts > 10 * 60 * 1000) loginFailsByIp.delete(ip);
   for (const [u, f] of failedLogins) if (now - f.ts > 15 * 60 * 1000 && !(f.until > now)) failedLogins.delete(u);
   for (const [ip, b] of ipMsgBucket) if (Math.floor(now / 1000) - b.sec > 5) ipMsgBucket.delete(ip);
   for (const [ip, t] of lastPlacedAt) if (now - t > 5 * 60 * 1000) lastPlacedAt.delete(ip);
@@ -320,6 +325,7 @@ setInterval(() => { // toplam sayiyi herkese canli yay (degistiyse)
 }, 5000).unref();
 function countPlacement(ws) {
   totalPlaced++; pendingTotal++;
+  ws.sinceVerify = (ws.sinceVerify || 0) + 1;
   if (ws.username) {
     const l = ws.username.toLocaleLowerCase("tr");
     pendingUserPixels.set(l, (pendingUserPixels.get(l) || 0) + 1);
@@ -829,6 +835,8 @@ wss.on("connection", async (ws, req) => {
       if (ans && ans === c.answer) {
         captchas.delete(data.id);
         ws.human = true;
+        ws.verifiedUntil = Date.now() + RECHECK_MS; ws.sinceVerify = 0;
+        loginFailsByIp.delete(ws.clientIp);
         humanIps.set(ws.clientIp, Date.now() + HUMAN_TTL_MS);
         ws.send(JSON.stringify({ type: "human_ok" }));
       } else {
@@ -875,9 +883,17 @@ wss.on("connection", async (ws, req) => {
       }
 
       const usernameLower = username.toLocaleLowerCase("tr");
+      if (action === "login") {
+        const lf = loginFailsByIp.get(ws.clientIp);
+        if (lf && Date.now() - lf.ts < 10 * 60 * 1000 && lf.n >= 3) { // 3 hatali denemeden sonra insan dogrulamasi
+          ws.send(JSON.stringify({ type: "need_human", reason: "login" }));
+          return;
+        }
+      }
 
       try {
         if (action === "register") {
+          if (password.length < 8 || COMMON_PASSWORDS.has(password.toLowerCase()) || password.toLowerCase() === usernameLower) { sendAuthError("Şifre en az 8 karakter olmalı ve kolay tahmin edilebilir olmamalı."); return; }
           if (MODERATORS.has(usernameLower)) { sendAuthError("Bu kullanıcı adı zaten alınmış."); return; }
           const nowR = Date.now();
           while (regLog.length && nowR - regLog[0] > 60000) regLog.shift();
@@ -905,6 +921,7 @@ wss.on("connection", async (ws, req) => {
           );
           if (result.rows.length === 0) {
             try { await bcryptLimited(() => bcrypt.compare(password, DUMMY_HASH)); } catch {}
+            { const f2 = loginFailsByIp.get(ws.clientIp) || { n: 0, ts: Date.now() }; if (Date.now() - f2.ts > 10 * 60 * 1000) { f2.n = 0; f2.ts = Date.now(); } f2.n++; loginFailsByIp.set(ws.clientIp, f2); }
             sendAuthError("Kullanıcı adı veya şifre hatalı.");
             return;
           }
@@ -922,6 +939,7 @@ wss.on("connection", async (ws, req) => {
             if (f.n >= LOGIN_FAIL_LIMIT) { f.until = Date.now() + LOGIN_LOCK_MS; f.n = 0; }
             failedLogins.set(usernameLower, f);
             addStrike(ws, "hatali giris", 0.5);
+            { const f2 = loginFailsByIp.get(ws.clientIp) || { n: 0, ts: Date.now() }; if (Date.now() - f2.ts > 10 * 60 * 1000) { f2.n = 0; f2.ts = Date.now(); } f2.n++; loginFailsByIp.set(ws.clientIp, f2); }
             sendAuthError("Kullanıcı adı veya şifre hatalı.");
             return;
           }
@@ -929,6 +947,8 @@ wss.on("connection", async (ws, req) => {
           ws.username = row.username;
           onlineByUsername.set(usernameLower, ws);
           ws.human = true; // sifreyle giris yapan hesap dogrulanmis sayilir
+          ws.verifiedUntil = Date.now() + RECHECK_MS; ws.sinceVerify = 0;
+          loginFailsByIp.delete(ws.clientIp);
           ws.send(JSON.stringify({ type: "auth_ok", action, username: ws.username, moderator: isModerator(ws) }));
         }
         // Giris/kayit basarili oldu: klan bilgisi + sohbet gecmisi + bekleyen davetler
@@ -996,6 +1016,21 @@ wss.on("connection", async (ws, req) => {
         }));
       } catch (err) {
         console.error("get_profile hatasi:", err);
+      }
+      return;
+    }
+
+    if (data.type === "get_user_clan") {
+      const targetLower = (typeof data.username === "string" ? data.username : "").trim().toLocaleLowerCase("tr").slice(0, 40);
+      if (!targetLower) return;
+      try {
+        // Gizli klanlar sohbette gosterilmez
+        const r = await pool.query(
+          `SELECT c.name, c.photo_data FROM clan_members m JOIN clans c ON c.name_lower=m.clan_name_lower
+           WHERE m.username_lower=$1 AND c.hidden=FALSE ORDER BY m.joined_at ASC LIMIT 1`, [targetLower]);
+        sendTo(ws, { type: "user_clan", username: targetLower, clan: r.rows.length ? r.rows[0].name : null, photo: r.rows.length ? r.rows[0].photo_data : null });
+      } catch (err) {
+        console.error("get_user_clan hatasi:", err);
       }
       return;
     }
@@ -1704,7 +1739,10 @@ wss.on("connection", async (ws, req) => {
       return; // gecersiz renk
     }
 
-    if (!ws.username && !isHuman(ws)) {
+    // Insan dogrulamasi: misafir icin zorunlu; herkes icin her RECHECK_PIXELS pikselde / 30 dk'da bir tekrar
+    const nowV = Date.now();
+    if (ws.username && !ws.verifiedUntil) { ws.verifiedUntil = nowV + RECHECK_MS; ws.sinceVerify = 0; }
+    if ((!ws.username && !isHuman(ws)) || (ws.sinceVerify || 0) >= RECHECK_PIXELS || (ws.verifiedUntil && nowV > ws.verifiedUntil)) {
       ws.send(JSON.stringify({ type: "need_human", reason: "place", x, y, color }));
       return;
     }
