@@ -11,8 +11,8 @@
   #palette {
     position:fixed; bottom:0; left:0; right:0;
     background:#222; padding:8px;
-    display:flex; gap:6px; overflow-x:auto;
-    justify-content:flex-start; /* eski tarayicilar icin guvenli varsayilan */
+    display:grid; grid-template-columns:repeat(16,max-content); gap:6px; overflow-x:auto;
+    justify-content:start; /* eski tarayicilar icin guvenli varsayilan */
     justify-content:safe center; /* sigiyorsa ortala, tasarsa hicbir rengi kaybetme */
     -webkit-overflow-scrolling:touch;
   }
@@ -523,13 +523,13 @@
   /* Mobilde butonları büyüt */
   @media (max-width: 768px) {
     .color {
-      width:50px;
-      height:50px;
+      width:34px;
+      height:34px;
       border:2px solid #555;
     }
     #palette {
-      gap:10px;
-      padding:12px;
+      gap:7px;
+      padding:9px 10px;
     }
     #confirmBtn, #cancelBtn {
       padding:12px 18px; font-size:16px;
@@ -1057,7 +1057,8 @@ canvas.height=gridSize*cellSize;
 
 /* Palet – beyazı 2. sıraya ekledik */
 const colors=["#FF0000","#FFFFFF","#00FF00","#0000FF","#FFFF00","#FF00FF","#00FFFF",
-"#000000","#FFA500","#800080","#008000","#808080","#A52A2A","#ADD8E6","#FFC0CB","#FFD700"];
+"#000000","#FFA500","#800080","#008000","#808080","#A52A2A","#ADD8E6","#FFC0CB","#FFD700",
+"#7B1E1E","#FF6B6B","#FF69B4","#F5DEB3","#D2A679","#8B5A2B","#006400","#90EE90","#556B2F","#008080","#000080","#4169E1","#87CEEB","#9370DB","#4B0082","#C0C0C0"];
 let currentColor=colors[0];
 const palette=document.getElementById("palette");
 colors.forEach(c=>{

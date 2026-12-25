@@ -8,6 +8,8 @@ const COOLDOWN_MS = 10 * 1000; // 10 saniye - client'taki süreyle eşleşmeli
 const CHAT_COOLDOWN_MS = 2 * 1000; // spam'i onlemek icin kisa bir sohbet bekleme suresi
 const CHAT_HISTORY_LIMIT = 50;
 const HEX_COLOR_REGEX = /^#[0-9A-Fa-f]{6}$/;
+// Izin verilen palet (istemcideki ile ayni olmali): baska renk gonderilirse reddedilir
+const PALETTE = new Set(["#FF0000", "#FFFFFF", "#00FF00", "#0000FF", "#FFFF00", "#FF00FF", "#00FFFF", "#000000", "#FFA500", "#800080", "#008000", "#808080", "#A52A2A", "#ADD8E6", "#FFC0CB", "#FFD700", "#7B1E1E", "#FF6B6B", "#FF69B4", "#F5DEB3", "#D2A679", "#8B5A2B", "#006400", "#90EE90", "#556B2F", "#008080", "#000080", "#4169E1", "#87CEEB", "#9370DB", "#4B0082", "#C0C0C0"]);
 const USERNAME_REGEX = /^[A-Za-z0-9ÇçĞğİıÖöŞşÜü_]{3,20}$/;
 const AUTH_COOLDOWN_MS = 3 * 1000; // ayni IP'den art arda kayit/giris denemesini yavaslat
 const CLAN_NAME_REGEX = /^[A-Za-z0-9ÇçĞğİıÖöŞşÜü_ ]{3,30}$/;
@@ -1805,7 +1807,7 @@ wss.on("connection", async (ws, req) => {
 
     if (data.type !== "place") return;
 
-    const { x, y, color } = data;
+    let { x, y, color } = data;
 
     // --- Sunucu tarafi dogrulama ---
     if (
@@ -1817,6 +1819,8 @@ wss.on("connection", async (ws, req) => {
     if (typeof color !== "string" || !HEX_COLOR_REGEX.test(color)) {
       return; // gecersiz renk
     }
+    color = color.toUpperCase();
+    if (!PALETTE.has(color)) return; // paletde olmayan renk
 
     // Insan dogrulamasi: misafir icin zorunlu; herkes icin her RECHECK_PIXELS pikselde / 30 dk'da bir tekrar
     const nowV = Date.now();
