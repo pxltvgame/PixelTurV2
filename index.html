@@ -229,6 +229,11 @@
   .chatLine .chatText{display:inline !important;margin:0 !important}
   .chatLine .modDelBtn{display:inline-block;vertical-align:middle;padding:0 0 0 8px}
   .chatEmoji{height:1.25em;width:auto;vertical-align:-0.3em;margin:0 1px}
+  .chatRole{display:inline-block;width:18px;height:18px;vertical-align:middle;margin-right:4px}
+  .chatRole.hidden{display:none}
+  .chatRole .ic{width:18px;height:18px}
+  #profileRole{display:flex;align-items:center;justify-content:center;gap:6px;font-weight:bold;margin:6px 0}
+  #profileRole .ic{width:18px;height:18px}
   .chatClan{vertical-align:middle;margin-right:5px !important}
   #emojiBtn{padding:0 8px;display:flex;align-items:center}
   #emojiPop{position:fixed;z-index:400;background:var(--win-bg);color:var(--win-fg);border:1px solid var(--win-border);padding:6px;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:260px}
@@ -942,6 +947,7 @@
     <div id="profileAvatarBig"></div>
     <h2 id="profileUsername"></h2>
     <p id="profileClanTag" class="hidden"></p>
+    <p id="profileRole"></p>
     <p id="profileBio"></p>
     <p id="profilePixels"></p>
     <div id="profileActions"></div>
@@ -1481,6 +1487,13 @@ function requestAvatarFor(username, span){
 /* Sohbette isminin yaninda kucuk klan simgesi (gizli klanlar gosterilmez) */
 const userClanCache = new Map(); // usernameLower -> {clan,photo} | null
 const userClanPending = new Set();
+const SITE_ROLE={founder:{ic:"crown",color:"#d4a017",label:"Kurucu"},mod:{ic:"shield",color:"#c026d3",label:"Moderatör"}};
+function applyRoleBadge(span, role){
+  const R=SITE_ROLE[role];
+  span.textContent="";
+  if(!R){ span.classList.add("hidden"); return; }
+  const ic=icEl(R.ic,true); ic.style.color=R.color; span.appendChild(ic); span.title=R.label; span.classList.remove("hidden");
+}
 function applyClanBadge(span, info){
   if(!info || !info.clan){ span.classList.add("hidden"); return; }
   span.classList.remove("hidden"); span.title=info.clan; span.textContent="";
@@ -1491,7 +1504,7 @@ function applyClanBadge(span, info){
 function requestClanFor(username, span){
   if(!username) return;
   const lower=username.toLocaleLowerCase("tr");
-  if(userClanCache.has(lower)){ applyClanBadge(span, userClanCache.get(lower)); return; }
+  if(userClanCache.has(lower)){ const ci=userClanCache.get(lower); applyClanBadge(span, ci); const rs=span.previousElementSibling; if(rs&&rs.classList.contains("chatRole")) applyRoleBadge(rs, ci&&ci.role); return; }
   if(!userClanPending.has(lower) && socket && socket.readyState===WebSocket.OPEN){
     userClanPending.add(lower); socket.send(JSON.stringify({type:"get_user_clan", username}));
   }
@@ -1520,7 +1533,8 @@ function appendMessageToDOM(msg){
   const line = document.createElement("div"); line.className = "chatLine"; line.title = fmtTime(msg.ts);
   if(!msg.system && !isClanCh(msg.channel||currentChannel)){
     const cb=document.createElement("span"); cb.className="chatClan hidden"; cb.dataset.for=(msg.name||"").toLocaleLowerCase("tr");
-    line.appendChild(cb); requestClanFor(msg.name, cb);
+    const rb=document.createElement("span"); rb.className="chatRole hidden"; rb.dataset.for=cb.dataset.for;
+    line.appendChild(rb); line.appendChild(cb); requestClanFor(msg.name, cb);
   }
   const nameSpan = document.createElement("span");
   nameSpan.className = "chatName";
@@ -1893,6 +1907,8 @@ function renderProfile(data){
     profileClanTag.classList.remove("hidden");
   } else profileClanTag.classList.add("hidden");
 
+  { const SR={founder:["crown","#d4a017","Kurucu"],mod:["shield","#c026d3","Moderatör"],user:["user","#9ca3af","Üye"]}[data.siteRole]||["user","#9ca3af","Üye"];
+    const pr=document.getElementById("profileRole"); pr.textContent=""; const ic=icEl(SR[0],true); ic.style.color=SR[1]; pr.appendChild(ic); pr.appendChild(document.createTextNode(SR[2])); }
   profileActions.innerHTML = "";
   if(data.friendStatus === "friends"){
     profileActions.appendChild(makeActionBtn(["mail","DM Gönder"], ()=>{ profileModal.classList.add("hidden"); openDm(data.username); }));
@@ -2484,8 +2500,10 @@ function connect(){
     if(data.type==="human_ok"){ handleHumanOk(); }
     if(data.type==="human_fail"){ humanMsg.textContent=data.reason||"Kod yanlış."; requestCaptcha(); }
     if(data.type==="user_clan" && typeof data.username==="string"){
-      const info=data.clan?{clan:String(data.clan).slice(0,40),photo:typeof data.photo==="string"?data.photo:null}:null;
+      const role=(data.role==="founder"||data.role==="mod")?data.role:null;
+      const info={clan:data.clan?String(data.clan).slice(0,40):null,photo:typeof data.photo==="string"?data.photo:null,role};
       userClanCache.set(data.username, info); userClanPending.delete(data.username);
+      document.querySelectorAll(`.chatRole[data-for="${CSS.escape(data.username)}"]`).forEach(sp=>applyRoleBadge(sp, role));
       document.querySelectorAll(`.chatClan[data-for="${CSS.escape(data.username)}"]`).forEach(sp=>applyClanBadge(sp, info));
     }
     if(data.type==="avatar"){

@@ -52,7 +52,7 @@ const pool = new Pool({
   ssl: { rejectUnauthorized: false },
   max: 10,                        // Neon ucretsiz plan baglanti sinirina saygi
   idleTimeoutMillis: 30000,
-  connectionTimeoutMillis: 5000,  // havuz doluysa sonsuza kadar bekleme
+  connectionTimeoutMillis: 15000, // Neon uyanma suresi + havuz doluysa sonsuza kadar bekleme
   statement_timeout: 8000,        // takilan sorgu 8 sn'de iptal
   query_timeout: 10000
 });
@@ -1039,6 +1039,7 @@ wss.on("connection", async (ws, req) => {
           type: "profile", found: true, username: row.username,
           avatar_data: row.avatar_data, bio: row.bio,
           clans: clanNames, friendStatus,
+          siteRole: isFounderName(targetLower) ? "founder" : isModName(targetLower) ? "mod" : "user",
           pixels: Number(row.pixels_placed || 0) + (pendingUserPixels.get(targetLower) || 0),
           online: onlineByUsername.has(targetLower)
         }));
@@ -1056,7 +1057,7 @@ wss.on("connection", async (ws, req) => {
         const r = await pool.query(
           `SELECT c.name, c.photo_data FROM clan_members m JOIN clans c ON c.name_lower=m.clan_name_lower
            WHERE m.username_lower=$1 AND c.hidden=FALSE ORDER BY m.joined_at ASC LIMIT 1`, [targetLower]);
-        sendTo(ws, { type: "user_clan", username: targetLower, clan: r.rows.length ? r.rows[0].name : null, photo: r.rows.length ? r.rows[0].photo_data : null });
+        sendTo(ws, { type: "user_clan", username: targetLower, role: isFounderName(targetLower) ? "founder" : isModName(targetLower) ? "mod" : null, clan: r.rows.length ? r.rows[0].name : null, photo: r.rows.length ? r.rows[0].photo_data : null });
       } catch (err) {
         console.error("get_user_clan hatasi:", err);
       }
@@ -1856,15 +1857,23 @@ wss.on("connection", async (ws, req) => {
 
 const PORT = process.env.PORT || 3000;
 
-ensureSchema()
-  .then(() => loadClanCaches())
-  .then(() => loadTotalPlaced())
-  .then(() => {
-    server.listen(PORT, () => {
-      console.log(`PixelTur V2 backend ${PORT} portunda calisiyor`);
-    });
-  })
-  .catch((err) => {
-    console.error("Veritabani semasi hazirlanirken hata:", err);
-    process.exit(1);
+// Neon ucretsiz planda veritabani bosta uyuyabilir; ilk baglanti birkac saniye surebilir.
+// Hata olursa kapanmak yerine tekrar dener (Render'da cokme dongusunu onler).
+async function startUp() {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      await ensureSchema();
+      await loadClanCaches();
+      await loadTotalPlaced();
+      break;
+    } catch (err) {
+      console.error(`Veritabani hazirlanirken hata (deneme ${attempt}):`, err && err.message ? err.message : err);
+      if (attempt >= 20) { console.error("Veritabanina ulasilamadi, kapaniyor."); process.exit(1); }
+      await new Promise((r) => setTimeout(r, Math.min(3000 * attempt, 15000)));
+    }
+  }
+  server.listen(PORT, () => {
+    console.log(`PixelTur V2 backend ${PORT} portunda calisiyor`);
   });
+}
+startUp();
