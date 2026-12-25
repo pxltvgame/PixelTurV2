@@ -26,6 +26,13 @@ const MODERATORS = new Set(
   (process.env.MODERATORS || "PixelTurV2,Deneme")
     .split(",").map((x) => x.trim().toLocaleLowerCase("tr")).filter(Boolean)
 );
+// Kurucu hesap(lar): tum moderator islemleri + moderator atama + ban. FOUNDERS ortam degiskeniyle degistirilebilir.
+const FOUNDERS = new Set(
+  (process.env.FOUNDERS || "PixelTur")
+    .split(",").map((x) => x.trim().toLocaleLowerCase("tr")).filter(Boolean)
+);
+const dynMods = new Set();          // kurucunun atadigi moderatorler (veritabaninda kalici)
+const userBans = new Map();         // usernameLower -> bitis (ms) ; Infinity = kalici
 // --- Girdi temizleme / dogrulama ---
 const IMG_URI_REGEX = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+\/]+={0,2}$/;
 function isImageUri(v) { return typeof v === "string" && IMG_URI_REGEX.test(v); }
@@ -164,7 +171,7 @@ function allowMessage(ws) {
   return true;
 }
 // DB'ye dokunan agir islemler icin ayri (daha siki) limitler: baglanti basina + tum sunucu
-const HEAVY_TYPES = new Set(["get_profile","get_avatar","get_user_clan","list_clans","clan_history","list_friends","refresh_clans","list_clan_invites","send_friend_request","respond_friend_request","create_clan","join_clan","update_profile","invite_to_clan"]);
+const HEAVY_TYPES = new Set(["get_profile","get_avatar","get_user_clan","founder_set_mod","founder_ban","list_clans","clan_history","list_friends","refresh_clans","list_clan_invites","send_friend_request","respond_friend_request","create_clan","join_clan","update_profile","invite_to_clan"]);
 const HEAVY_GLOBAL_PER_SEC = Number(process.env.HEAVY_GLOBAL_PER_SEC) || 150;
 const GLOBAL_MSG_PER_SEC = Number(process.env.GLOBAL_MSG_PER_SEC) || 1500;
 let heavySec = 0, heavyN = 0, globSec = 0, globN = 0;
@@ -574,8 +581,21 @@ function containsBannedWord(text) {
   return BANNED_WORDS_REGEX.test(text.toLocaleLowerCase("tr"));
 }
 
-function isModerator(ws) {
-  return !!ws.username && MODERATORS.has(ws.username.toLocaleLowerCase("tr"));
+function isFounderName(lower) { return FOUNDERS.has(lower); }
+function isModName(lower) { return FOUNDERS.has(lower) || MODERATORS.has(lower) || dynMods.has(lower); }
+function isFounder(ws) { return !!ws.username && isFounderName(ws.username.toLocaleLowerCase("tr")); }
+function isModerator(ws) { return !!ws.username && isModName(ws.username.toLocaleLowerCase("tr")); }
+function roleFields(ws) { return { moderator: isModerator(ws), founder: isFounder(ws) }; }
+function banLeft(lower) {
+  const t = userBans.get(lower);
+  if (t === undefined) return 0;
+  if (t !== Infinity && t <= Date.now()) { userBans.delete(lower); pool.query("DELETE FROM user_bans WHERE username_lower=$1", [lower]).catch(() => {}); return 0; }
+  return t;
+}
+function banMessage(t) {
+  if (t === Infinity) return "Hesabın kalıcı olarak yasaklandı.";
+  const m = Math.max(1, Math.ceil((t - Date.now()) / 60000));
+  return m >= 1440 ? `Hesabın geçici olarak yasaklandı (yaklaşık ${Math.ceil(m / 1440)} gün kaldı).` : m >= 60 ? `Hesabın geçici olarak yasaklandı (yaklaşık ${Math.ceil(m / 60)} saat kaldı).` : `Hesabın geçici olarak yasaklandı (${m} dk kaldı).`;
 }
 // Susturulmus kullanici ise mesaji engeller ve bilgi verir
 function checkMuted(ws, replyType) {
@@ -711,6 +731,12 @@ async function ensureSchema() {
       PRIMARY KEY (clan_name_lower, to_lower)
     );
   `);
+  await pool.query(`CREATE TABLE IF NOT EXISTS site_mods (username_lower TEXT PRIMARY KEY, added_by TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW());`);
+  await pool.query(`CREATE TABLE IF NOT EXISTS user_bans (username_lower TEXT PRIMARY KEY, username TEXT NOT NULL, until_ts BIGINT, banned_by TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW());`);
+  const mr = await pool.query("SELECT username_lower FROM site_mods");
+  mr.rows.forEach((r) => dynMods.add(r.username_lower));
+  const br = await pool.query("SELECT username_lower, until_ts FROM user_bans");
+  br.rows.forEach((r) => userBans.set(r.username_lower, r.until_ts === null ? Infinity : Number(r.until_ts)));
 }
 
 // Tahta bellekte tutulur: her baglantida tum tabloyu taramak DoS'a acik olurdu.
@@ -894,7 +920,7 @@ wss.on("connection", async (ws, req) => {
       try {
         if (action === "register") {
           if (password.length < 8 || COMMON_PASSWORDS.has(password.toLowerCase()) || password.toLowerCase() === usernameLower) { sendAuthError("Şifre en az 8 karakter olmalı ve kolay tahmin edilebilir olmamalı."); return; }
-          if (MODERATORS.has(usernameLower)) { sendAuthError("Bu kullanıcı adı zaten alınmış."); return; }
+          if ((MODERATORS.has(usernameLower) || FOUNDERS.has(usernameLower)) && !(FOUNDERS.has(usernameLower) && process.env.ALLOW_FOUNDER_REGISTER === "1")) { sendAuthError("Bu kullanıcı adı zaten alınmış."); return; }
           const nowR = Date.now();
           while (regLog.length && nowR - regLog[0] > 60000) regLog.shift();
           if (regLog.length >= 30) { sendAuthError("Sunucu yoğun, biraz sonra tekrar dene."); return; }
@@ -913,7 +939,7 @@ wss.on("connection", async (ws, req) => {
           }
           ws.username = result.rows[0].username;
           onlineByUsername.set(usernameLower, ws);
-          ws.send(JSON.stringify({ type: "auth_ok", action, username: ws.username, moderator: isModerator(ws) }));
+          ws.send(JSON.stringify({ type: "auth_ok", action, username: ws.username, ...roleFields(ws) }));
         } else {
           const result = await pool.query(
             "SELECT username, password_hash FROM users WHERE username_lower = $1",
@@ -926,6 +952,8 @@ wss.on("connection", async (ws, req) => {
             return;
           }
           const row = result.rows[0];
+          const bl = banLeft(usernameLower);
+          if (bl) { sendAuthError(banMessage(bl)); return; }
           const fl = failedLogins.get(usernameLower);
           if (fl && fl.until && fl.until > Date.now()) {
             sendAuthError("Çok fazla hatalı deneme. Bu hesap birkaç dakika kilitlendi.");
@@ -949,7 +977,7 @@ wss.on("connection", async (ws, req) => {
           ws.human = true; // sifreyle giris yapan hesap dogrulanmis sayilir
           ws.verifiedUntil = Date.now() + RECHECK_MS; ws.sinceVerify = 0;
           loginFailsByIp.delete(ws.clientIp);
-          ws.send(JSON.stringify({ type: "auth_ok", action, username: ws.username, moderator: isModerator(ws) }));
+          ws.send(JSON.stringify({ type: "auth_ok", action, username: ws.username, ...roleFields(ws) }));
         }
         // Giris/kayit basarili oldu: klan bilgisi + sohbet gecmisi + bekleyen davetler
         await loadRepClan(ws);
@@ -1635,7 +1663,7 @@ wss.on("connection", async (ws, req) => {
     if (data.type === "mod_mute" || data.type === "mod_unmute") {
       if (!isModerator(ws)) return;
       const target = (typeof data.username === "string" ? data.username : "").trim().toLocaleLowerCase("tr");
-      if (!target || MODERATORS.has(target)) return;
+      if (!target || isFounderName(target) || (isModName(target) && !isFounder(ws))) return;
       const targetWs = onlineByUsername.get(target);
       if (data.type === "mod_mute") {
         const minutes = Math.min(Math.max(Number(data.minutes) || 10, 1), 1440);
@@ -1648,6 +1676,56 @@ wss.on("connection", async (ws, req) => {
         mutedUntil.delete(target);
         ws.send(JSON.stringify({ type: "mod_info", text: `${data.username} susturması kaldırıldı.` }));
       }
+      return;
+    }
+
+    // --- Kurucu islemleri: moderator atama/alma, ban ---
+    if (data.type === "founder_set_mod") {
+      if (!isFounder(ws)) return;
+      const t = (typeof data.username === "string" ? data.username : "").trim().toLocaleLowerCase("tr").slice(0, 40);
+      if (!t || isFounderName(t)) return;
+      try {
+        const u = await pool.query("SELECT username FROM users WHERE username_lower=$1", [t]);
+        if (!u.rows.length) { sendTo(ws, { type: "mod_info", text: "Böyle bir kullanıcı yok." }); return; }
+        if (data.on) { await pool.query("INSERT INTO site_mods (username_lower, added_by) VALUES ($1,$2) ON CONFLICT DO NOTHING", [t, ws.username]); dynMods.add(t); }
+        else { await pool.query("DELETE FROM site_mods WHERE username_lower=$1", [t]); dynMods.delete(t); }
+        const tw = onlineByUsername.get(t);
+        if (tw) sendTo(tw, { type: "role", ...roleFields(tw) });
+        sendTo(ws, { type: "mod_info", text: `${u.rows[0].username} ${data.on ? "moderatör yapıldı." : "moderatörlükten alındı."}` });
+        sendTo(ws, { type: "mod_list", mods: [...dynMods], bans: [...userBans.entries()].map(([k, v]) => ({ u: k, until: v === Infinity ? 0 : v })) });
+      } catch (err) { console.error("founder_set_mod hatasi:", err); }
+      return;
+    }
+    if (data.type === "founder_ban" || data.type === "founder_unban") {
+      if (!isFounder(ws)) return;
+      const t = (typeof data.username === "string" ? data.username : "").trim().toLocaleLowerCase("tr").slice(0, 40);
+      if (!t || isFounderName(t)) return;
+      try {
+        if (data.type === "founder_ban") {
+          const u = await pool.query("SELECT username FROM users WHERE username_lower=$1", [t]);
+          if (!u.rows.length) { sendTo(ws, { type: "mod_info", text: "Böyle bir kullanıcı yok." }); return; }
+          const mins = Number(data.minutes) > 0 ? Math.min(Number(data.minutes), 60 * 24 * 365) : 0;
+          const until = mins ? Date.now() + mins * 60000 : Infinity;
+          userBans.set(t, until);
+          await pool.query(
+            `INSERT INTO user_bans (username_lower, username, until_ts, banned_by) VALUES ($1,$2,$3,$4)
+             ON CONFLICT (username_lower) DO UPDATE SET until_ts=EXCLUDED.until_ts, banned_by=EXCLUDED.banned_by, created_at=NOW()`,
+            [t, u.rows[0].username, mins ? until : null, ws.username]);
+          const tw = onlineByUsername.get(t);
+          if (tw) { sendTo(tw, { type: "banned", reason: banMessage(until) }); try { tw.close(1008, "banned"); } catch {} }
+          sendTo(ws, { type: "mod_info", text: `${u.rows[0].username} ${mins ? mins + " dk" : "kalıcı olarak"} banlandı.` });
+        } else {
+          userBans.delete(t);
+          await pool.query("DELETE FROM user_bans WHERE username_lower=$1", [t]);
+          sendTo(ws, { type: "mod_info", text: `${data.username} banı kaldırıldı.` });
+        }
+        sendTo(ws, { type: "mod_list", mods: [...dynMods], bans: [...userBans.entries()].map(([k, v]) => ({ u: k, until: v === Infinity ? 0 : v })) });
+      } catch (err) { console.error("founder_ban hatasi:", err); }
+      return;
+    }
+    if (data.type === "founder_list") {
+      if (!isFounder(ws)) return;
+      sendTo(ws, { type: "mod_list", mods: [...dynMods], bans: [...userBans.entries()].map(([k, v]) => ({ u: k, until: v === Infinity ? 0 : v })) });
       return;
     }
 
