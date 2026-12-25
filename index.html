@@ -223,8 +223,30 @@
     display:flex; flex-direction:column; gap:6px;
   }
   #chatMessages li { font-size:13px; color:#ddd; word-break:break-word; }
-  .chatClan{display:inline-block;width:16px;height:16px;border-radius:4px;background-size:cover;background-position:center;vertical-align:middle;margin-right:4px;flex-shrink:0;border:1px solid rgba(255,255,255,.35);box-sizing:border-box}
-  .chatClan.noimg{background:#555;color:#fff;font-size:10px;line-height:14px;text-align:center;font-weight:bold}
+  #chatMessages li{align-items:center !important}
+  .chatLine{line-height:1.35;word-break:break-word}
+  .chatLine .chatName{display:inline !important;background:none !important;padding:0 !important;font-weight:bold !important;margin:0 !important;color:var(--link) !important;cursor:pointer}
+  .chatLine .chatText{display:inline !important;margin:0 !important}
+  .chatLine .modDelBtn{display:inline-block;vertical-align:middle;padding:0 0 0 8px}
+  .chatEmoji{height:1.25em;width:auto;vertical-align:-0.3em;margin:0 1px}
+  .chatClan{vertical-align:middle;margin-right:5px !important}
+  #emojiBtn{padding:0 8px;display:flex;align-items:center}
+  #emojiPop{position:fixed;z-index:400;background:var(--win-bg);color:var(--win-fg);border:1px solid var(--win-border);padding:6px;display:grid;grid-template-columns:repeat(6,1fr);gap:4px;box-shadow:0 6px 20px rgba(0,0,0,.4);max-width:260px}
+  #emojiPop button{background:transparent;border:0;cursor:pointer;padding:4px;display:flex;align-items:center;justify-content:center}
+  #emojiPop button:hover{background:var(--bar-bg)}
+  #emojiPop img{height:24px;width:auto}
+  #founderPanel{position:fixed;inset:0;z-index:140;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:rgba(0,0,0,.5)}
+  #founderInner{background:var(--win-bg);color:var(--win-fg);border:2px solid var(--win-border);padding:16px;width:100%;max-width:420px;max-height:90vh;overflow-y:auto;box-sizing:border-box}
+  #founderInner h2{margin:0 0 10px;font-size:18px}
+  #founderInner input{width:100%;box-sizing:border-box;padding:8px;margin-bottom:8px;font-size:15px;background:var(--input-bg);color:var(--win-fg);border:1px solid var(--win-border)}
+  #founderInner .fgrp{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+  #founderInner button{background:var(--btn-bg);color:var(--btn-fg);border:1px solid var(--win-border);padding:7px 10px;font-weight:bold;cursor:pointer;font-size:13px}
+  #founderInner h3{margin:10px 0 4px;font-size:14px}
+  #founderInner .flist{font-size:13px;display:flex;flex-direction:column;gap:4px}
+  #founderInner .flist div{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  #founderInner .flist button{padding:3px 8px;font-size:12px}
+  .chatClan{display:inline-block;width:18px;height:18px;border-radius:4px;background-size:cover;background-position:center;margin:0;flex-shrink:0;border:1px solid rgba(255,255,255,.35);box-sizing:border-box}
+  .chatClan.noimg{background:#555;color:#fff;font-size:10px;line-height:16px;text-align:center;font-weight:bold}
   .chatClan.hidden{display:none}
   #nyCount{display:none;margin:-2px 0 6px;font-size:14px;color:#cfe8ff;font-variant-numeric:tabular-nums}
   :root[data-skin="newyear"] #nyCount{display:block}
@@ -525,6 +547,8 @@
     #authBtn { width:100%; max-width:320px; padding:12px; font-size:16px; }
     #clanMenuBtn { width:100%; max-width:320px; padding:12px; font-size:16px; }
     #authPanelInner { max-width:100%; }
+    #mainMenu { justify-content:safe center; gap:12px; padding:56px 16px 104px; }
+    #mainMenu > * { flex-shrink:0; }
   }
 
   /* --- SVG ikonlar (Lucide tarzi, emoji yerine) --- */
@@ -629,6 +653,10 @@
   /* ===== Diger Temalar: logo renkleri (sari-pembe gecis, kirmizi, mor, mavi) + jel parlama + siyah kontur ===== */
   #otherThemesBtn{position:fixed;bottom:70px;left:20px;z-index:101;padding:10px 14px;font-size:13px;font-weight:bold;cursor:pointer;background:#333;color:#ddd;border:1px solid #444}
   #otherThemesBtn{background:var(--btn-bg);color:var(--btn-fg);border:1px solid var(--win-border)}
+  @media (max-width:768px){
+    #menuThemeBtn{bottom:16px;left:14px;padding:9px 12px;font-size:12.5px}
+    #otherThemesBtn{bottom:16px;left:92px;padding:9px 12px;font-size:12.5px}
+  }
   #skinPanel{position:fixed;inset:0;z-index:135;display:flex;align-items:center;justify-content:center;padding:24px;box-sizing:border-box;background:rgba(0,0,0,.4)}
   #skinInner{background:var(--win-bg);color:var(--win-fg);border:1px solid var(--win-border);padding:18px 20px;max-width:380px;width:100%;box-sizing:border-box;font-family:Arial,sans-serif;max-height:90vh;overflow-y:auto}
   #skinInner h2{background:var(--bar-bg);border:1px solid var(--win-border);padding:6px 8px;font-size:16px;margin:0 0 10px 0}
@@ -700,6 +728,7 @@
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+<symbol id="i-smile" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.500 2 4 2 4-2 4-2"/><path d="M9 9h.01M15 9h.01"/></symbol>
 <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol>
 <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
 <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></symbol>
@@ -834,6 +863,19 @@
 </div>
 
 <div id="skinPanel" class="hidden"><div id="skinInner"><h2>Diğer Temalar</h2><div id="skinList"></div><button id="closeSkinBtn" type="button">Kapat</button></div></div>
+<div id="founderPanel" class="hidden"><div id="founderInner">
+  <h2>Yönetim Paneli</h2>
+  <input id="fUser" type="text" maxlength="30" placeholder="Kullanıcı adı" autocomplete="off">
+  <h3>Moderatör</h3>
+  <div class="fgrp"><button type="button" data-f="modon">Moderatör yap</button><button type="button" data-f="modoff">Moderatörlükten al</button></div>
+  <h3>Susturma</h3>
+  <div class="fgrp"><button type="button" data-f="mute10">10 dk</button><button type="button" data-f="mute60">1 saat</button><button type="button" data-f="mute1440">1 gün</button><button type="button" data-f="unmute">Susturmayı kaldır</button></div>
+  <h3>Ban</h3>
+  <div class="fgrp"><button type="button" data-f="ban60">1 saat</button><button type="button" data-f="ban1440">1 gün</button><button type="button" data-f="ban10080">7 gün</button><button type="button" data-f="ban0">Kalıcı ban</button><button type="button" data-f="unban">Banı kaldır</button></div>
+  <h3>Moderatörler</h3><div class="flist" id="fMods">-</div>
+  <h3>Banlılar</h3><div class="flist" id="fBans">-</div>
+  <div class="fgrp" style="margin-top:12px"><button type="button" id="fClose">Kapat</button></div>
+</div></div>
 <div id="tplPanel" class="hidden"><div id="tplInner">
   <h2>Şablon (Overlay)</h2>
   <p class="tplHelp">Bir resmi tahtanın üstüne yarı saydam yerleştir, üstünden çizerek takip et. Resim sadece sende görünür, tahtayı değiştirmez.</p>
@@ -858,6 +900,7 @@
   <div id="settingsPanelInner">
     <h2>Ayarlar</h2>
     <div class="setRow"><span>Tema</span><button id="setThemeBtn" type="button"></button></div>
+    <div class="setRow hidden" id="setFounderRow"><span>Yönetim (Kurucu)</span><button id="setFounderBtn" type="button">Aç</button></div>
     <div class="setRow"><span>Şablon (Overlay)</span><button id="setTplBtn" type="button">Aç</button></div>
     <div class="setRow"><span>Diğer Temalar</span><button id="setSkinBtn" type="button">Seç</button></div>
     <div class="setRow"><span>Ses bildirimi (cooldown)</span><button id="setSoundBtn" type="button"></button></div>
@@ -947,6 +990,7 @@
     <ul id="chatMessages"><li class="chatEmpty">Henüz mesaj yok, ilk yazan sen ol!</li></ul>
     <div id="chatInputRow">
       <input id="chatTextInput" type="text" maxlength="200" placeholder="Bir şeyler yaz...">
+      <button id="emojiBtn" type="button" title="Emoji"><svg class="ic"><use href="#i-smile"/></svg></button>
       <button id="chatSendBtn">Gönder</button>
     </div>
     <div id="chatFooter">
@@ -1206,7 +1250,7 @@ function snowResize(){
   const c=document.getElementById("snowCanvas"), n=snowState;
   n.dpr=Math.min(window.devicePixelRatio||1,2); n.w=window.innerWidth; n.h=window.innerHeight;
   c.width=Math.round(n.w*n.dpr); c.height=Math.round(n.h*n.dpr);
-  const want=Math.min(280,Math.round(n.w*n.h/5200));
+  const want=Math.min(n.w<=768?110:280,Math.round(n.w*n.h/(n.w<=768?4200:5200)));
   while(n.flakes.length<want) n.flakes.push(snowFlake(true));
   n.flakes.length=Math.min(n.flakes.length,want);
 }
@@ -1384,11 +1428,27 @@ function updateChatBadge(){
 /* Mesaj icinde "📍123,45" gecen yerleri tiklanabilir koordinat linkine
    cevirir - tiklaninca tahtada o noktaya goturur (asagida jumpToCoord). */
 const COORD_REGEX = /📍(\d{1,3}),(\d{1,3})/g;
+
+/* ===== Oyun ici SVG emoji paketi: sohbette :kod: yazinca cikar ===== */
+const EMOJI_SVG = {"smile": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10.5\" fill=\"#FFCB3B\" stroke=\"#7a5a00\" stroke-width=\"1\"/><circle cx=\"8.5\" cy=\"9.5\" r=\"1.4\" fill=\"#3b2a00\"/><circle cx=\"15.5\" cy=\"9.5\" r=\"1.4\" fill=\"#3b2a00\"/><path d=\"M7 14c1.2 3 8.8 3 10 0\" fill=\"none\" stroke=\"#3b2a00\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></svg>", "laugh": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10.5\" fill=\"#FFCB3B\" stroke=\"#7a5a00\" stroke-width=\"1\"/><path d=\"M6.5 10.5q2-2.5 4 0M13.5 10.5q2-2.5 4 0\" fill=\"none\" stroke=\"#3b2a00\" stroke-width=\"1.5\" stroke-linecap=\"round\"/><path d=\"M6.5 13.5h11c0 4-2.5 6-5.5 6s-5.5-2-5.5-6z\" fill=\"#7b1d1d\"/><path d=\"M8.5 16.8q3.5 2 7 0\" fill=\"#ff8a8a\"/></svg>", "sad": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10.5\" fill=\"#FFCB3B\" stroke=\"#7a5a00\" stroke-width=\"1\"/><circle cx=\"8.5\" cy=\"9.5\" r=\"1.4\" fill=\"#3b2a00\"/><circle cx=\"15.5\" cy=\"9.5\" r=\"1.4\" fill=\"#3b2a00\"/><path d=\"M7.5 17c1.4-2.6 7.6-2.6 9 0\" fill=\"none\" stroke=\"#3b2a00\" stroke-width=\"1.6\" stroke-linecap=\"round\"/><path d=\"M17.5 11.5c.9 1.6 1.4 2.4.2 3.1-1.2-.6-.9-1.8-.2-3.1z\" fill=\"#58b7ff\"/></svg>", "angry": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10.5\" fill=\"#ff7043\" stroke=\"#7a5a00\" stroke-width=\"1\"/><circle cx=\"8.5\" cy=\"11\" r=\"1.3\" fill=\"#3b0000\"/><circle cx=\"15.5\" cy=\"11\" r=\"1.3\" fill=\"#3b0000\"/><path d=\"M5.8 7.2l5 2M18.2 7.2l-5 2\" stroke=\"#3b0000\" stroke-width=\"1.7\" stroke-linecap=\"round\"/><path d=\"M8 17c1.5-2 6.5-2 8 0\" fill=\"none\" stroke=\"#3b0000\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></svg>", "cool": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10.5\" fill=\"#FFCB3B\" stroke=\"#7a5a00\" stroke-width=\"1\"/><path d=\"M4 9h16v1.5c0 2.2-1.6 3.5-3.6 3.5-1.8 0-2.6-1.2-3-2.4h-2.8c-.4 1.2-1.2 2.4-3 2.4C5.6 14 4 12.700 4 10.500z\" fill=\"#1c1c1c\"/><path d=\"M7.5 16.500c2.500 2 6.500 2 9 0\" fill=\"none\" stroke=\"#3b2a00\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></svg>", "ok": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"10.5\" fill=\"#2ecc71\" stroke=\"#14753f\" stroke-width=\"1\"/><path d=\"M6.500 12.500l4 4 7-8\" fill=\"none\" stroke=\"#fff\" stroke-width=\"2.800\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>", "heart": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M12 21C5 15.500 2.500 12 2.500 8.500 2.500 5.700 4.700 3.800 7.200 3.800c1.900 0 3.700 1 4.800 2.800 1.100-1.800 2.900-2.800 4.800-2.800 2.500 0 4.700 1.900 4.700 4.700C21.500 12 19 15.500 12 21z\" fill=\"#e53935\" stroke=\"#8e1a17\" stroke-width=\"1\"/><path d=\"M6 7.500c.5-1 1.500-1.400 2.400-1.200\" fill=\"none\" stroke=\"#fff\" stroke-opacity=\".6\" stroke-width=\"1.400\" stroke-linecap=\"round\"/></svg>", "fire": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M12 2c.5 3.500 4.500 5.500 4.500 10.200A4.500 4.500 0 0 1 12 17c-.9 0-1.700-.3-2.300-.7C7.500 15 6.700 13 7.200 11c.9 1 1.700 1.200 2.300 1C9 8 10.500 4.500 12 2z\" fill=\"#ff7a00\" stroke=\"#a63c00\" stroke-width=\"1\" transform=\"translate(0 2.500)\"/><path d=\"M12 12.500c.4 2 2 2.600 2 4.200a2 2 0 0 1-4 0c0-1 .6-1.700 1-2.400.3-.6.9-1 1-1.800z\" fill=\"#ffd23f\" transform=\"translate(0 2.500)\"/></svg>", "star": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M12 2.500l2.900 6 6.600.9-4.800 4.600 1.200 6.500L12 17.300 6.100 20.500l1.200-6.500L2.500 9.400l6.600-.9z\" fill=\"#ffc107\" stroke=\"#9a6b00\" stroke-width=\"1\" stroke-linejoin=\"round\"/></svg>", "like": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M3 10.500h4.200v10H3z\" fill=\"#4a90e2\" stroke=\"#1f4f8f\" stroke-width=\"1\"/><path d=\"M8.500 10.800l3.200-7c1.600 0 2.700 1.300 2.300 3l-.7 3h5.200c1.200 0 2 1 1.800 2.200l-1.200 6.800c-.2 1-1 1.700-2 1.700H8.500z\" fill=\"#ffd54f\" stroke=\"#8a6400\" stroke-width=\"1\" stroke-linejoin=\"round\"/></svg>", "dislike": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><g transform=\"rotate(180 12 12)\"><path d=\"M3 10.500h4.200v10H3z\" fill=\"#4a90e2\" stroke=\"#1f4f8f\" stroke-width=\"1\"/><path d=\"M8.500 10.800l3.200-7c1.600 0 2.700 1.300 2.300 3l-.7 3h5.200c1.200 0 2 1 1.800 2.200l-1.200 6.800c-.2 1-1 1.700-2 1.700H8.500z\" fill=\"#ffd54f\" stroke=\"#8a6400\" stroke-width=\"1\" stroke-linejoin=\"round\"/></g></svg>", "gg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect x=\"1.500\" y=\"4\" width=\"21\" height=\"16\" rx=\"4\" fill=\"#7e57c2\" stroke=\"#3f2a7a\" stroke-width=\"1\"/><text x=\"12\" y=\"15.800\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-weight=\"900\" font-size=\"11\" fill=\"#fff\">GG</text></svg>", "100": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><rect x=\"1\" y=\"4\" width=\"22\" height=\"16\" rx=\"4\" fill=\"#fff\" stroke=\"#c62828\" stroke-width=\"1.200\"/><text x=\"12\" y=\"15.800\" text-anchor=\"middle\" font-family=\"Arial,sans-serif\" font-weight=\"900\" font-size=\"10.500\" fill=\"#d32f2f\">100</text></svg>", "crown": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M3 8l4.500 4L12 4.500 16.500 12 21 8l-1.800 10.500H4.800z\" fill=\"#ffc107\" stroke=\"#9a6b00\" stroke-width=\"1\" stroke-linejoin=\"round\"/><circle cx=\"3\" cy=\"8\" r=\"1.500\" fill=\"#ff7043\"/><circle cx=\"21\" cy=\"8\" r=\"1.500\" fill=\"#ff7043\"/><circle cx=\"12\" cy=\"4.500\" r=\"1.500\" fill=\"#ff7043\"/></svg>", "party": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 24 24\"><path d=\"M3 21l5-14 9 9z\" fill=\"#ff7043\" stroke=\"#9c2f10\" stroke-width=\"1\" stroke-linejoin=\"round\"/><path d=\"M6 13l5 5\" stroke=\"#ffd54f\" stroke-width=\"1.500\"/><circle cx=\"14\" cy=\"5\" r=\"1.300\" fill=\"#29b6f6\"/><circle cx=\"19\" cy=\"9\" r=\"1.300\" fill=\"#66bb6a\"/><circle cx=\"18\" cy=\"3.500\" r=\"1\" fill=\"#ec407a\"/><path d=\"M13 9.500q2-3 5 0\" fill=\"none\" stroke=\"#ab47bc\" stroke-width=\"1.200\"/></svg>", "tr": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 30 20\"><rect width=\"30\" height=\"20\" rx=\"2\" fill=\"#e30a17\"/><circle cx=\"11.300\" cy=\"10\" r=\"5\" fill=\"#fff\"/><circle cx=\"12.800\" cy=\"10\" r=\"4\" fill=\"#e30a17\"/><path d=\"M17.400 7.800l.9 1.800 2 .3-1.500 1.400.4 2-1.800-1-1.800 1 .4-2-1.500-1.400 2-.3z\" fill=\"#fff\" transform=\"translate(.6 -.1) scale(.98)\"/></svg>", "kktc": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 30 20\"><rect width=\"30\" height=\"20\" rx=\"2\" fill=\"#fff\" stroke=\"#ccc\" stroke-width=\".6\"/><rect y=\"2.600\" width=\"30\" height=\"1.600\" fill=\"#e30a17\"/><rect y=\"15.800\" width=\"30\" height=\"1.600\" fill=\"#e30a17\"/><circle cx=\"13\" cy=\"10\" r=\"3.600\" fill=\"#e30a17\"/><circle cx=\"14.200\" cy=\"10\" r=\"2.900\" fill=\"#fff\"/><path d=\"M17.600 8.300l.7 1.500 1.700.2-1.200 1.100.3 1.700-1.500-.8-1.500.8.300-1.700-1.200-1.100 1.700-.2z\" fill=\"#e30a17\"/></svg>"};
+const EMOJI_URI = {};
+Object.keys(EMOJI_SVG).forEach(k=>{ EMOJI_URI[k]="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(EMOJI_SVG[k]); });
+const EMOJI_REGEX = /:([a-z0-9]{2,8}):/g;
+function emojiImg(code){ const im=document.createElement("img"); im.src=EMOJI_URI[code]; im.className="chatEmoji"; im.alt=":"+code+":"; im.title=":"+code+":"; im.draggable=false; return im; }
+function appendTextWithEmoji(container, str){
+  let last=0, m; EMOJI_REGEX.lastIndex=0;
+  while((m=EMOJI_REGEX.exec(str))){
+    if(!EMOJI_URI[m[1]]) continue;
+    if(m.index>last) container.appendChild(document.createTextNode(str.slice(last,m.index)));
+    container.appendChild(emojiImg(m[1])); last=EMOJI_REGEX.lastIndex;
+  }
+  if(last<str.length) container.appendChild(document.createTextNode(str.slice(last)));
+}
 function renderMessageText(container, text){
   let lastIndex = 0, match;
   COORD_REGEX.lastIndex = 0;
   while((match = COORD_REGEX.exec(text))){
-    if(match.index > lastIndex) container.appendChild(document.createTextNode(text.slice(lastIndex, match.index)));
+    if(match.index > lastIndex) appendTextWithEmoji(container, text.slice(lastIndex, match.index));
     const gx = parseInt(match[1],10), gy = parseInt(match[2],10);
     const link = document.createElement("span");
     link.className = "coordLink";
@@ -1397,7 +1457,7 @@ function renderMessageText(container, text){
     container.appendChild(link);
     lastIndex = COORD_REGEX.lastIndex;
   }
-  if(lastIndex < text.length) container.appendChild(document.createTextNode(text.slice(lastIndex)));
+  if(lastIndex < text.length) appendTextWithEmoji(container, text.slice(lastIndex));
 }
 
 /* Avatar onbellegi: her mesajda avatar gondermek yerine, bir
@@ -1457,28 +1517,28 @@ function appendMessageToDOM(msg){
   } else avatarSpan.textContent = "!";
   li.appendChild(avatarSpan);
   const body = document.createElement("div"); body.className = "chatBody";
-  const meta = document.createElement("div"); meta.className = "chatMeta";
+  const line = document.createElement("div"); line.className = "chatLine"; line.title = fmtTime(msg.ts);
+  if(!msg.system && !isClanCh(msg.channel||currentChannel)){
+    const cb=document.createElement("span"); cb.className="chatClan hidden"; cb.dataset.for=(msg.name||"").toLocaleLowerCase("tr");
+    line.appendChild(cb); requestClanFor(msg.name, cb);
+  }
   const nameSpan = document.createElement("span");
   nameSpan.className = "chatName";
   nameSpan.textContent = msg.name || "Misafir";
   if(!msg.system) nameSpan.addEventListener("click", ()=>openProfile(msg.name));
   else nameSpan.style.cursor = "default";
-  const timeSpan = document.createElement("span");
-  timeSpan.className = "chatTime"; timeSpan.textContent = fmtTime(msg.ts);
-  if(!msg.system && !isClanCh(msg.channel||currentChannel)){
-    const cb=document.createElement("span"); cb.className="chatClan hidden"; cb.dataset.for=(msg.name||"").toLocaleLowerCase("tr");
-    meta.appendChild(cb); requestClanFor(msg.name, cb);
-  }
-  meta.appendChild(nameSpan); meta.appendChild(timeSpan);
+  line.appendChild(nameSpan);
+  line.appendChild(document.createTextNode(" : "));
+  const textSpan = document.createElement("span"); textSpan.className = "chatText";
+  renderMessageText(textSpan, msg.text);
+  line.appendChild(textSpan);
   if(loggedInIsMod && !msg.system && msg.id!==undefined && !msg.removed && !isClanCh(msg.channel)){
     const del=document.createElement("button");
     del.type="button"; del.className="modDelBtn"; del.appendChild(icEl("trash",true)); del.title="Mesajı sil";
     del.addEventListener("click", ()=>socket.send(JSON.stringify({type:"mod_delete", id:msg.id, channel:msg.channel||currentChannel})));
-    meta.appendChild(del);
+    line.appendChild(del);
   }
-  const textDiv = document.createElement("div"); textDiv.className = "chatText";
-  renderMessageText(textDiv, msg.text);
-  body.appendChild(meta); body.appendChild(textDiv);
+  body.appendChild(line);
   li.appendChild(body);
   chatMessages.appendChild(li);
   while(chatMessages.children.length > (isClanCh(currentChannel)?3000:100)) chatMessages.removeChild(chatMessages.firstChild);
@@ -1554,6 +1614,23 @@ function sendChat(){
 }
 chatSendBtn.addEventListener("click", sendChat);
 chatTextInput.addEventListener("keydown", e=>{ if(e.key==="Enter") sendChat(); });
+
+const emojiPop=document.createElement("div"); emojiPop.id="emojiPop"; emojiPop.classList.add("hidden"); document.body.appendChild(emojiPop);
+Object.keys(EMOJI_URI).forEach(code=>{
+  const b=document.createElement("button"); b.type="button"; b.title=":"+code+":"; b.appendChild(emojiImg(code));
+  b.addEventListener("click",()=>{ const t=":"+code+":"; const inp=chatTextInput; if(inp.value.length+t.length<=inp.maxLength){ inp.value+=t; } inp.focus(); emojiPop.classList.add("hidden"); });
+  emojiPop.appendChild(b);
+});
+document.getElementById("emojiBtn").addEventListener("click",e=>{
+  e.stopPropagation();
+  if(!emojiPop.classList.contains("hidden")){ emojiPop.classList.add("hidden"); return; }
+  emojiPop.classList.remove("hidden");
+  const r=e.currentTarget.getBoundingClientRect();
+  emojiPop.style.left=Math.max(4,Math.min(window.innerWidth-emojiPop.offsetWidth-4,r.right-emojiPop.offsetWidth))+"px";
+  emojiPop.style.top=Math.max(4,r.top-emojiPop.offsetHeight-6)+"px";
+});
+document.addEventListener("click",e=>{ if(!emojiPop.contains(e.target)) emojiPop.classList.add("hidden"); });
+
 
 /* Çevrimiçi sayacı: oyun içi rozet, ana menü ve sohbet başlığı hepsi
    ayni anda güncelleniyor. */
@@ -1636,8 +1713,10 @@ function updateLoggedInUI(){
   }
 }
 
-function setModState(v){
-  loggedInIsMod = v;
+let loggedInIsFounder=false;
+function setModState(v,f){
+  loggedInIsMod = v; loggedInIsFounder = !!f;
+  const fr=document.getElementById("setFounderRow"); if(fr) fr.classList.toggle("hidden", !loggedInIsFounder);
   document.getElementById("chatClearBtn").classList.toggle("hidden", !v);
   renderChannelMessages();
 }
@@ -1839,6 +1918,9 @@ function renderProfile(data){
     profileActions.appendChild(makeActionBtn(["mute","10 dk"], ()=>socket.send(JSON.stringify({type:"mod_mute", username:data.username, minutes:10}))));
     profileActions.appendChild(makeActionBtn(["mute","1 saat"], ()=>socket.send(JSON.stringify({type:"mod_mute", username:data.username, minutes:60}))));
     profileActions.appendChild(makeActionBtn(["volume","Aç"], ()=>socket.send(JSON.stringify({type:"mod_unmute", username:data.username}))));
+  }
+  if(loggedInIsFounder && data.friendStatus!=="self"){
+    profileActions.appendChild(makeActionBtn(["shield","Yönetim"], ()=>{ profileModal.classList.add("hidden"); openFounderPanel(data.username); }));
   }
 }
 
@@ -2328,7 +2410,7 @@ function handleAuthOk(data){
   authSubmitting = false;
   authSubmitBtn.disabled = false;
   loggedInUsername = data.username;
-  setModState(!!data.moderator);
+  setModState(!!data.moderator, !!data.founder);
   localStorage.setItem("placeturk_logged_in_as", loggedInUsername);
   authMsg.textContent = authMode==="login" ? "Giriş başarılı!" : "Kayıt başarılı, giriş yapıldı!";
   authMsg.className = "success";
@@ -2389,6 +2471,9 @@ function connect(){
     if(data.type==="chat_delete"){ removeChatMessage(data.id, data.channel, data.by); }
     if(data.type==="chat_clear"){ clearChat(data.channel); }
     if(data.type==="mod_info"){ showToast(data.text); }
+    if(data.type==="role"){ setModState(!!data.moderator, !!data.founder); showToast(data.moderator?"Moderatör yetkisi verildi.":"Moderatör yetkin kaldırıldı."); }
+    if(data.type==="mod_list"){ renderFounderLists(data); }
+    if(data.type==="banned"){ showToast(data.reason||"Yasaklandın."); }
     if(data.type==="chat_blocked"){ showChatBlockedNotice(data.reason); }
     if(data.type==="online"){ updateOnlineCount(data.count); updateTotal(data.total); }
     if(data.type==="my_pixels"){ onMyPixels(data.n); }
@@ -2917,6 +3002,29 @@ document.getElementById("setThemeBtn").addEventListener("click", ()=>{ toggleThe
 document.getElementById("setSoundBtn").addEventListener("click", ()=>{ settings.sound=!settings.sound; localStorage.setItem("pt_sound", settings.sound?"1":"0"); refreshSettingsUI(); });
 document.getElementById("setVibBtn").addEventListener("click", ()=>{ settings.vibrate=!settings.vibrate; localStorage.setItem("pt_vib", settings.vibrate?"1":"0"); refreshSettingsUI(); });
 document.getElementById("closeSettingsBtn").addEventListener("click", ()=>settingsPanel.classList.add("hidden"));
+/* ===== Kurucu yonetim paneli ===== */
+const founderPanel=document.getElementById("founderPanel"), fUser=document.getElementById("fUser");
+function fSend(o){ if(socket&&socket.readyState===WebSocket.OPEN) socket.send(JSON.stringify(o)); }
+function openFounderPanel(name){ if(!loggedInIsFounder) return; if(typeof name==="string") fUser.value=name; founderPanel.classList.remove("hidden"); fSend({type:"founder_list"}); }
+function renderFounderLists(d){
+  const mk=(box,items,label,fn)=>{ box.textContent=""; if(!items.length){ box.textContent="-"; return; }
+    items.forEach(it=>{ const row=document.createElement("div"); const s=document.createElement("span"); s.textContent=label(it); const b=document.createElement("button"); b.type="button"; b.textContent="Kaldır"; b.addEventListener("click",()=>fn(it)); row.appendChild(s); row.appendChild(b); box.appendChild(row); }); };
+  mk(document.getElementById("fMods"), d.mods||[], u=>u, u=>fSend({type:"founder_set_mod",username:u,on:false}));
+  mk(document.getElementById("fBans"), d.bans||[], x=>x.u+(x.until?" ("+new Date(x.until).toLocaleString("tr-TR")+")":" (kalıcı)"), x=>fSend({type:"founder_unban",username:x.u}));
+}
+document.getElementById("setFounderBtn").addEventListener("click",()=>{ settingsPanel.classList.add("hidden"); openFounderPanel(); });
+document.getElementById("fClose").addEventListener("click",()=>founderPanel.classList.add("hidden"));
+founderPanel.addEventListener("click",e=>{ if(e.target===founderPanel) founderPanel.classList.add("hidden"); });
+founderPanel.querySelectorAll("button[data-f]").forEach(b=>b.addEventListener("click",()=>{
+  const u=fUser.value.trim(); if(!u){ showToast("Önce kullanıcı adı yaz."); return; }
+  const f=b.dataset.f;
+  if(f==="modon"||f==="modoff") fSend({type:"founder_set_mod",username:u,on:f==="modon"});
+  else if(f==="unmute") fSend({type:"mod_unmute",username:u});
+  else if(f.startsWith("mute")) fSend({type:"mod_mute",username:u,minutes:+f.slice(4)});
+  else if(f==="unban") fSend({type:"founder_unban",username:u});
+  else if(f.startsWith("ban")){ const m=+f.slice(3); if(confirm(u+(m?" "+m+" dk":" kalıcı olarak")+" banlansın mı?")) fSend({type:"founder_ban",username:u,minutes:m}); }
+}));
+
 document.getElementById("closeHelpBtn").addEventListener("click", ()=>helpPanel.classList.add("hidden"));
 gameMenu.querySelectorAll("button").forEach(b=>b.addEventListener("click", ()=>{
   gameMenu.classList.add("hidden");
