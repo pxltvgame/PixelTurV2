@@ -212,6 +212,8 @@ setInterval(() => {
   for (const [u, f] of failedLogins) if (now - f.ts > 15 * 60 * 1000 && !(f.until > now)) failedLogins.delete(u);
   for (const [ip, b] of ipMsgBucket) if (Math.floor(now / 1000) - b.sec > 5) ipMsgBucket.delete(ip);
   for (const [ip, t] of lastPlacedAt) if (now - t > 5 * 60 * 1000) lastPlacedAt.delete(ip);
+  for (const [u, t] of lastPlacedByUser) if (now - t > 5 * 60 * 1000) lastPlacedByUser.delete(u);
+  for (const [ip, a] of ipPlaceLog) if (!a.length || now - a[a.length - 1] > 60 * 1000) ipPlaceLog.delete(ip);
 }, 60 * 1000).unref();
 
 
@@ -286,7 +288,13 @@ setInterval(() => {
 // IP başına son piksel basma zamanı (server tarafı cooldown - client tarafı
 // atlatılamaz hale getirmek için). Basit bir bellek içi harita; sunucu
 // yeniden başlarsa sıfırlanır, bu da bu ölçekte sorun değil.
-const lastPlacedAt = new Map();
+const lastPlacedAt = new Map();      // (eski) ip -> son piksel zamani; artik sadece temizlik icin
+const lastPlacedByUser = new Map();  // hesap -> son piksel zamani (bekleme suresi HESABA baglidir)
+const ipPlaceLog = new Map();        // ip -> son pencere icindeki piksel zamanlari (ortak internet icin genis tavan)
+const IP_PIXEL_BURST = 12;           // ayni IP (okul/kafe/aile) pencere basina en fazla piksel
+// Sadece gelistirme/test icin: Render'da (RENDER ortam degiskeni varken) asla etkinlesmez
+const DEV_NO_COOLDOWN = process.env.DEV_NO_COOLDOWN === "1" && !process.env.RENDER;
+if (DEV_NO_COOLDOWN) console.log("[UYARI] DEV_NO_COOLDOWN acik: piksel bekleme suresi KAPALI (sadece test icin)");
 
 // Sohbet: sadece bellekte tutuluyor, kalici degil (sunucu yeniden
 // baslarsa - orn. uykudan uyanirken - sifirlanir). Bu olcekte bir
@@ -1874,14 +1882,28 @@ wss.on("connection", async (ws, req) => {
 
     // --- Sunucu tarafi cooldown ---
     const now = Date.now();
-    const last = lastPlacedAt.get(ws.clientIp) || 0;
-    if (now - last < COOLDOWN_MS || now - (ws.lastPlace || 0) < COOLDOWN_MS) {
-      // Gercek istemci cooldown bitmeden gondermez; tekrarlayan ihlal = bot
-      if (now - last < COOLDOWN_MS - 1500) addStrike(ws, "cooldown ihlali");
-      return;
+    // Bekleme suresi HESAP basina (misafirde baglanti basina) tutulur. Eskiden IP basinaydi:
+    // ayni internetten baglanan iki kisiden biri sessizce reddediliyordu.
+    const uKey = ws.username ? ws.username.toLocaleLowerCase("tr") : null;
+    const last = Math.max(ws.lastPlace || 0, uKey ? (lastPlacedByUser.get(uKey) || 0) : 0);
+    if (!DEV_NO_COOLDOWN) {
+      if (now - last < COOLDOWN_MS) {
+        // Gercek istemci cooldown bitmeden gondermez; tekrarlayan ihlal = bot
+        if (now - last < COOLDOWN_MS - 1500) addStrike(ws, "cooldown ihlali");
+        sendTo(ws, { type: "place_rejected", reason: "cooldown", wait: COOLDOWN_MS - (now - last) });
+        return;
+      }
+      // Ortak IP'de herkes sigsin diye genis, ama bot surusune karsi sinirli bir tavan
+      const log = (ipPlaceLog.get(ws.clientIp) || []).filter((t) => now - t < COOLDOWN_MS);
+      if (log.length >= IP_PIXEL_BURST) {
+        ipPlaceLog.set(ws.clientIp, log);
+        sendTo(ws, { type: "place_rejected", reason: "busy", wait: 3000 });
+        return;
+      }
+      log.push(now); ipPlaceLog.set(ws.clientIp, log);
     }
     ws.lastPlace = now;
-    lastPlacedAt.set(ws.clientIp, now);
+    if (uKey) lastPlacedByUser.set(uKey, now);
 
     try {
       await pool.query(
@@ -1891,6 +1913,7 @@ wss.on("connection", async (ws, req) => {
       if (boardMap) { boardMap.set(x * 100000 + y, { x, y, color }); boardJson = null; }
     } catch (err) {
       console.error("Piksel yazilirken hata:", err);
+      sendTo(ws, { type: "place_rejected", reason: "error", wait: 0 });
       return;
     }
 

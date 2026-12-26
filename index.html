@@ -8,11 +8,11 @@
 <style>
   html, body { margin:0; height:100%; overflow:hidden; background:#111; }
   canvas { background:#fff; display:block; touch-action:none; transform-origin:0 0; }
-  #palBar{position:fixed;left:0;right:0;bottom:0;height:72px;z-index:20;display:flex;align-items:center;justify-content:flex-end;padding:0 14px;box-sizing:border-box;pointer-events:none}
-  #palFab{pointer-events:auto;position:relative;width:52px;height:52px;border-radius:50% !important;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--btn-bg);color:var(--btn-fg);border:2px solid var(--win-border);box-shadow:0 3px 8px rgba(0,0,0,.45)}
+  #palBar{position:fixed;left:0;right:0;bottom:0;height:0;z-index:20;display:flex;pointer-events:none}
+  #palFab{pointer-events:auto;position:absolute;right:14px;bottom:14px;width:52px;height:52px;border-radius:50% !important;padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--btn-bg);color:var(--btn-fg);border:2px solid var(--win-border);box-shadow:0 3px 8px rgba(0,0,0,.45)}
   #palFab .ic{width:24px;height:24px;fill:currentColor;stroke:none}
   #palDot{position:absolute;right:-3px;top:-3px;width:17px;height:17px;border-radius:50% !important;border:2px solid #fff;box-shadow:0 0 0 1px #000;background:#f00}
-  #palette{pointer-events:auto;position:absolute;right:14px;bottom:74px;width:92px;max-height:calc(100vh - 160px);overflow-y:auto;box-sizing:border-box;background:var(--bar-bg);border:2px solid var(--win-border);border-radius:6px !important;padding:7px;display:none;grid-template-columns:repeat(2,1fr);gap:5px;box-shadow:0 6px 16px rgba(0,0,0,.5)}
+  #palette{pointer-events:auto;position:absolute;right:14px;bottom:76px;width:92px;max-height:calc(100vh - 160px);overflow-y:auto;box-sizing:border-box;background:var(--bar-bg);border:2px solid var(--win-border);border-radius:6px !important;padding:7px;display:none;grid-template-columns:repeat(2,1fr);gap:5px;box-shadow:0 6px 16px rgba(0,0,0,.5)}
   #palette.open{display:grid}
   .color{height:28px;border:2px solid rgba(255,255,255,.55);border-radius:4px !important;cursor:pointer}
   .color:hover{border-color:#fff}
@@ -746,10 +746,7 @@
   @media (prefers-reduced-motion:reduce){ #palette.open,#palette.closing,#palette .color,#authPanel,#announcePanel,#chatPanel,#clanPanel,#dmPanel,#helpPanel,#humanModal,#profileModal,#settingsPanel,#skinPanel,#tplPanel,#founderPanel,#gameMenu,#confirmBar,#emojiPop,#mainMenu,[id$="Inner"]{animation:none !important} }
 
   /* Secili hucre isareti: ekran cozunurlugunde keskin cerceve (tuvalin icinde cizilmiyor) */
-  #selBox{position:fixed;left:0;top:0;pointer-events:none;z-index:5;display:none;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000,0 2px 10px rgba(0,0,0,.45)}
-  #selBox::after{content:"";position:absolute;inset:-6px;border:2px solid rgba(255,255,255,.95);box-shadow:0 0 0 1px rgba(0,0,0,.6);animation:ptRing 1.3s ease-out infinite}
-  @keyframes ptRing{0%{transform:scale(.8);opacity:1}100%{transform:scale(1.5);opacity:0}}
-  @media (prefers-reduced-motion:reduce){#selBox::after{animation:none;opacity:.6}}
+  #selBox{position:fixed;left:0;top:0;pointer-events:none;z-index:5;display:none;box-sizing:border-box;border:2px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.55),inset 0 0 0 1px rgba(0,0,0,.35)}
   #board{image-rendering:pixelated;image-rendering:crisp-edges;image-rendering:pixelated}
 </style>
 </head>
@@ -1145,9 +1142,9 @@ function resetCooldown(){
   cooldownDiv.textContent="Hazır!"; cooldownDiv.className="cdReady";
   if(confirmBtn) confirmBtn.disabled=false;
 }
-function startCooldown(){
+function startCooldown(sec){
   clearInterval(cdTimer);
-  canPlace=false; let t=cooldownTime;
+  canPlace=false; let t=Math.max(1,Math.ceil(sec||cooldownTime));
   if(confirmBtn) confirmBtn.disabled=true;
   const timer=cdTimer=setInterval(()=>{
     t--; if(t<=0){clearInterval(timer); canPlace=true;
@@ -2550,6 +2547,12 @@ function connect(){
     if(data.type==="session_invalid"){ try{ localStorage.removeItem("pt_session"); }catch(_){} if(data.reason) showToast(data.reason); }
     if(data.type==="auth_error"){ handleAuthError(data); }
     if(data.type==="need_human"){ handleNeedHuman(data); }
+    if(data.type==="place_rejected"){
+      const w=Math.ceil((data.wait||0)/1000);
+      if(data.reason==="cooldown"&&w>0){ startCooldown(w); showToast("Biraz erken: "+w+" sn sonra tekrar dene."); }
+      else if(data.reason==="busy"){ startCooldown(w||3); showToast("Bu internet bağlantısından çok fazla piksel atıldı, birkaç saniye sonra tekrar dene."); }
+      else { startCooldown(2); showToast("Piksel yerleştirilemedi, tekrar dene."); }
+    }
     if(data.type==="captcha"){ humanImg.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(data.svg); humanId=data.id; humanAnswer.value=""; setTimeout(()=>humanAnswer.focus(),50); }
     if(data.type==="human_ok"){ handleHumanOk(); }
     if(data.type==="human_fail"){ humanMsg.textContent=data.reason||"Kod yanlış."; requestCaptcha(); }
@@ -2768,7 +2771,7 @@ function updateTransform(){
    geliyordu. */
 function positionBottomInfo(){
   const bi=document.getElementById("bottomLeftInfo");
-  if(bi) bi.style.bottom=((palBar.offsetHeight||70)+8)+"px";
+  if(bi) bi.style.bottom="10px";
 }
 function updateCoord(x,y){
   const cb=document.getElementById("coordBox");
@@ -2777,7 +2780,7 @@ function updateCoord(x,y){
 function fitToScreen(){
   positionBottomInfo();
   window.scrollTo(0,0); // sayfa kaymis olsa bile hucre secimi bozulmasin diye garantiye al
-  const paletteH = palBar.offsetHeight || 70;
+  const paletteH = palBar.offsetHeight;
   const availW = window.innerWidth;
   const availH = window.innerHeight - paletteH;
   const fitScale = Math.min(availW/canvas.width, availH/canvas.height);
@@ -2794,12 +2797,12 @@ window.addEventListener("orientationchange", ()=>setTimeout(fitToScreen,250));
 /* ===== Koordinat paylasma: #x=50&y=80&z=8 ===== */
 function viewCenterCell(){
   return {x:Math.max(0,Math.min(gridSize-1,Math.floor((window.innerWidth/2-offsetX)/(cellSize*scale)))),
-          y:Math.max(0,Math.min(gridSize-1,Math.floor(((window.innerHeight-(palBar.offsetHeight||70))/2-offsetY)/(cellSize*scale))))};
+          y:Math.max(0,Math.min(gridSize-1,Math.floor(((window.innerHeight-palBar.offsetHeight)/2-offsetY)/(cellSize*scale))))};
 }
 function gotoCell(x,y,z){
   scale=Math.max(minScale,Math.min(maxScale,z)); 
   offsetX=window.innerWidth/2-(x+.5)*cellSize*scale;
-  offsetY=(window.innerHeight-(palBar.offsetHeight||70))/2-(y+.5)*cellSize*scale;
+  offsetY=(window.innerHeight-palBar.offsetHeight)/2-(y+.5)*cellSize*scale;
   updateTransform();
 }
 function applyHash(){
@@ -2872,7 +2875,7 @@ const selBox=document.getElementById("selBox");
 function placeSelBox(){
   try{
     if(!selected){ selBox.style.display="none"; return; }
-    const s=cellSize*scale, size=Math.max(s,14);
+    const s=cellSize*scale, size=Math.max(s,10)+8; // hucrenin 4px disinda kalan cerceve
     selBox.style.display="block";
     selBox.style.width=size+"px"; selBox.style.height=size+"px";
     selBox.style.left=(offsetX+selected.x*s+(s-size)/2)+"px";
@@ -2892,7 +2895,7 @@ const cancelBtn=document.getElementById("cancelBtn");
 function showConfirmBar(){
   confirmSwatch.style.background=currentColor;
   const infoH = window.innerWidth<=768 ? (document.getElementById("bottomLeftInfo").offsetHeight+8) : 0;
-  confirmBar.style.bottom=(palBar.offsetHeight+12+infoH)+"px";
+  confirmBar.style.bottom=(window.innerWidth<=768 ? 76 : 14)+"px"; // telefonda renk butonunun ustunde
   confirmBar.style.display="flex";
   confirmBtn.disabled=!canPlace;
 }
@@ -3040,7 +3043,7 @@ function showToast(msg){
   // her seferinde yeniden hesapla (confirmBar acikken daha yukari cikar).
   const confirmVisible = confirmBar.style.display==="flex";
   const infoH2 = window.innerWidth<=768 ? (document.getElementById("bottomLeftInfo").offsetHeight+8) : 0;
-  const clearance = palBar.offsetHeight + infoH2 + (confirmVisible ? confirmBar.offsetHeight + 24 : 16);
+  const clearance = (window.innerWidth<=768 ? 62 : 0) + infoH2 + (confirmVisible ? confirmBar.offsetHeight + 24 : 16);
   toast.style.bottom = clearance + "px";
   toast.classList.add("show");
   clearTimeout(coordToastTimer);
