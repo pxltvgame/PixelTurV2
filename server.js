@@ -273,7 +273,11 @@ setInterval(() => {
 // Olu baglantilari at (ping/pong)
 setInterval(() => {
   for (const c of wss.clients) {
-    if (c.isAlive === false) { c.terminate(); continue; }
+    if (c.isAlive === false) {
+      // Yavas baglantida buyuk tahta verisi hala iniyor olabilir: pong gecikir, hemen atma
+      c.missed = (c.missed || 0) + 1;
+      if (c.bufferedAmount === 0 || c.missed >= 4) { c.terminate(); continue; }
+    } else c.missed = 0;
     c.isAlive = false;
     try { c.ping(); } catch {}
   }
@@ -583,6 +587,17 @@ function containsBannedWord(text) {
   return BANNED_WORDS_REGEX.test(text.toLocaleLowerCase("tr"));
 }
 
+const SESSION_MS = 30 * 24 * 3600 * 1000;
+const sha256 = (t) => crypto.createHash("sha256").update(t).digest("hex");
+async function issueSession(ws, usernameLower) {
+  try {
+    const token = crypto.randomBytes(24).toString("base64url");
+    await pool.query("INSERT INTO sessions (token_hash, username_lower, expires_ts) VALUES ($1,$2,$3)", [sha256(token), usernameLower, Date.now() + SESSION_MS]);
+    // Kullanici basina en fazla 8 oturum
+    await pool.query(`DELETE FROM sessions WHERE username_lower=$1 AND token_hash NOT IN (SELECT token_hash FROM sessions WHERE username_lower=$1 ORDER BY expires_ts DESC LIMIT 8)`, [usernameLower]);
+    ws.send(JSON.stringify({ type: "session", token }));
+  } catch (err) { console.error("oturum olusturulamadi:", err && err.message); }
+}
 function isFounderName(lower) { return FOUNDERS.has(lower); }
 function isModName(lower) { return FOUNDERS.has(lower) || MODERATORS.has(lower) || dynMods.has(lower); }
 function isFounder(ws) { return !!ws.username && isFounderName(ws.username.toLocaleLowerCase("tr")); }
@@ -616,7 +631,7 @@ function broadcast(obj) {
   const payload = JSON.stringify(obj);
   wss.clients.forEach((client) => {
     if (client.readyState !== WebSocket.OPEN) return;
-    if (client.bufferedAmount > 2 * 1024 * 1024) { client.terminate(); return; } // yavas tuketici bellegi sismesin
+    if (client.bufferedAmount > 16 * 1024 * 1024) { client.terminate(); return; } // yavas tuketici bellegi sismesin
     client.send(payload);
   });
 }
@@ -733,6 +748,8 @@ async function ensureSchema() {
       PRIMARY KEY (clan_name_lower, to_lower)
     );
   `);
+  await pool.query(`CREATE TABLE IF NOT EXISTS sessions (token_hash TEXT PRIMARY KEY, username_lower TEXT NOT NULL, expires_ts BIGINT NOT NULL);`);
+  await pool.query(`DELETE FROM sessions WHERE expires_ts < $1`, [Date.now()]);
   await pool.query(`CREATE TABLE IF NOT EXISTS site_mods (username_lower TEXT PRIMARY KEY, added_by TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW());`);
   await pool.query(`CREATE TABLE IF NOT EXISTS user_bans (username_lower TEXT PRIMARY KEY, username TEXT NOT NULL, until_ts BIGINT, banned_by TEXT NOT NULL, created_at TIMESTAMPTZ DEFAULT NOW());`);
   const mr = await pool.query("SELECT username_lower FROM site_mods");
@@ -981,6 +998,7 @@ wss.on("connection", async (ws, req) => {
           loginFailsByIp.delete(ws.clientIp);
           ws.send(JSON.stringify({ type: "auth_ok", action, username: ws.username, ...roleFields(ws) }));
         }
+        await issueSession(ws, ws.username.toLocaleLowerCase("tr"));
         // Giris/kayit basarili oldu: klan bilgisi + sohbet gecmisi + bekleyen davetler
         await loadRepClan(ws);
         await sendMyClanInfo(ws, "all");
@@ -993,7 +1011,30 @@ wss.on("connection", async (ws, req) => {
       return;
     }
 
+    if (data.type === "resume") {
+      const tok = typeof data.token === "string" ? data.token : "";
+      if (ws.username || !/^[A-Za-z0-9_-]{20,64}$/.test(tok)) { if (!ws.username) sendTo(ws, { type: "session_invalid" }); return; }
+      try {
+        const q = await pool.query(
+          "SELECT s.username_lower, u.username FROM sessions s JOIN users u ON u.username_lower=s.username_lower WHERE s.token_hash=$1 AND s.expires_ts > $2",
+          [sha256(tok), Date.now()]);
+        if (!q.rows.length) { addStrike(ws, "gecersiz oturum", 0.5); sendTo(ws, { type: "session_invalid" }); return; }
+        const lower = q.rows[0].username_lower;
+        const bl = banLeft(lower);
+        if (bl) { sendTo(ws, { type: "session_invalid", reason: banMessage(bl) }); return; }
+        ws.username = q.rows[0].username;
+        onlineByUsername.set(lower, ws);
+        ws.human = true; ws.verifiedUntil = Date.now() + RECHECK_MS; ws.sinceVerify = 0;
+        ws.send(JSON.stringify({ type: "auth_ok", action: "resume", username: ws.username, ...roleFields(ws) }));
+        await loadRepClan(ws);
+        await sendMyClanInfo(ws, "all");
+        await sendClanInvites(ws);
+      } catch (err) { console.error("resume hatasi:", err && err.message); }
+      return;
+    }
+
     if (data.type === "logout") {
+      if (typeof data.token === "string" && /^[A-Za-z0-9_-]{20,64}$/.test(data.token)) pool.query("DELETE FROM sessions WHERE token_hash=$1", [sha256(data.token)]).catch(() => {});
       if (ws.username) onlineByUsername.delete(ws.username.toLocaleLowerCase("tr"));
       ws.username = null;
       return;

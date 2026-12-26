@@ -747,7 +747,6 @@
 
   /* Secili hucre isareti: ekran cozunurlugunde keskin cerceve (tuvalin icinde cizilmiyor) */
   #selBox{position:fixed;left:0;top:0;pointer-events:none;z-index:5;display:none;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 1px #000,inset 0 0 0 1px #000,0 2px 10px rgba(0,0,0,.45)}
-  #selBox::before{content:"";position:absolute;inset:0;background:var(--sel,transparent);opacity:.7}
   #selBox::after{content:"";position:absolute;inset:-6px;border:2px solid rgba(255,255,255,.95);box-shadow:0 0 0 1px rgba(0,0,0,.6);animation:ptRing 1.3s ease-out infinite}
   @keyframes ptRing{0%{transform:scale(.8);opacity:1}100%{transform:scale(1.5);opacity:0}}
   @media (prefers-reduced-motion:reduce){#selBox::after{animation:none;opacity:.6}}
@@ -796,7 +795,8 @@
   <div class="spinner"></div>
   Tahta yükleniyor...<br>
   <span style="color:#aaa;font-size:12px;">Sunucuya bağlanılmaya çalışılıyor lütfen bekleyiniz.</span>
-  <br><span id="connDiag" style="color:#aaa;font-size:11px;"></span>
+  <br><span id="connDiag" style="color:#aaa;font-size:12px;"></span>
+  <br><button type="button" id="connRetry" class="hidden" style="margin-top:8px;padding:6px 14px;cursor:pointer">Tekrar dene</button>
 </div>
 <div id="topBar" class="hud hidden">
   <div id="topLeftBar">
@@ -1775,7 +1775,8 @@ document.getElementById("chatClearBtn").addEventListener("click", ()=>{
 });
 
 function logout(){
-  if(socket && socket.readyState===WebSocket.OPEN) socket.send(JSON.stringify({type:"logout"}));
+  let tk=null; try{ tk=localStorage.getItem("pt_session"); localStorage.removeItem("pt_session"); }catch(_){}
+  if(socket && socket.readyState===WebSocket.OPEN) socket.send(JSON.stringify({type:"logout",token:tk}));
   loggedInUsername = null; myPixels = 0; renderCounts();
   setModState(false);
   handleMyClans({clans:[]}); clanInvites=[]; renderClanInvites();
@@ -2118,8 +2119,7 @@ function go(view, key, tab){ cv={view, key:key||cv.key, tab:tab||"overview"}; sh
 document.getElementById("clanMenuBtn").addEventListener("click", ()=>{
   clanPanel.classList.remove("hidden");
   cv={view:"list", key:null, tab:"overview"};
-  if(serverOutdated) showClanMsg("Sunucu güncel değil: yeni klan sistemi için server.js dosyasını Render'a yükleyip deploy etmen gerekiyor.");
-  else showClanMsg(loggedInUsername ? "" : "Klan kurmak/katılmak için giriş yapmalısın, ama mevcut klanlara göz atabilirsin.");
+  showClanMsg(loggedInUsername ? "" : "Klan kurmak/katılmak için giriş yapmalısın, ama mevcut klanlara göz atabilirsin.");
   if(loggedInUsername){ wsSend({type:"list_clan_invites"}); }
   renderClan();
 });
@@ -2451,7 +2451,7 @@ authForm.addEventListener("submit", e=>{
     if(!authSubmitting) return;
     authSubmitting = false;
     authSubmitBtn.disabled = false;
-    authMsg.textContent = "Sunucudan yanıt gelmedi. Backend'in (server.js) güncel sürümle yeniden yüklendiğinden emin ol.";
+    authMsg.textContent = "Sunucudan yanıt gelmedi, birkaç saniye sonra tekrar dene.";
     authMsg.className = "error";
   }, 7000);
 });
@@ -2491,19 +2491,25 @@ let socket;
 let serverOutdated = false;
 
 let connTries=0;
-function connDiag(t){ const d=document.getElementById("connDiag"); if(d) d.textContent=t; }
-function probeBackend(code){
-  const http=BACKEND_WS_URL.replace(/^wss:/,"https:").replace(/^ws:/,"http:")+"/health";
-  const ctl=new AbortController(); const to=setTimeout(()=>ctl.abort(),8000);
-  fetch(http,{mode:"no-cors",cache:"no-store",signal:ctl.signal}).then(()=>{ clearTimeout(to);
-    connDiag("Deneme "+connTries+": sunucu ayakta ama WebSocket bağlantısı kurulamadı (kod "+code+"). Sayfayı Ctrl+F5 ile yenile; sürerse VPN/DNS (1.1.1.1) dene.");
-  }).catch(()=>{ clearTimeout(to);
-    connDiag("Deneme "+connTries+": sunucuya hiç ulaşılamıyor. Sunucu uyanıyor olabilir (~1 dk) ya da internet sağlayıcın engelliyor olabilir (VPN/DNS 1.1.1.1 dene).");
-  });
+function connDiag(t){ const d=document.getElementById("connDiag"); if(d) d.textContent=t; const b=document.getElementById("connRetry"); if(b) b.classList.toggle("hidden", connTries<6 || boardLoaded); }
+let reconnectTimer=0;
+function scheduleReconnect(){
+  clearTimeout(reconnectTimer);
+  const d=Math.min(1000*Math.pow(2,Math.min(connTries-1,3)),8000)+Math.random()*500;
+  reconnectTimer=setTimeout(connect,d);
 }
+function reconnectNow(){ clearTimeout(reconnectTimer); if(!socket||socket.readyState===WebSocket.CLOSED||socket.readyState===WebSocket.CLOSING) connect(); }
+window.addEventListener("online",reconnectNow);
+document.addEventListener("visibilitychange",()=>{ if(!document.hidden) reconnectNow(); });
 function connect(){
   connTries++;
+  clearTimeout(reconnectTimer);
   socket=new WebSocket(BACKEND_WS_URL);
+  const sockRef=socket;
+  socket.onopen=()=>{
+    let tk=null; try{ tk=localStorage.getItem("pt_session"); }catch(_){}
+    if(tk) sockRef.send(JSON.stringify({type:"resume",token:tk}));
+  };
   const IMG_OK=/^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+\/]+={0,2}$/;
   const scrub=o=>{ if(!o||typeof o!=="object") return;
     for(const k in o){ const v=o[k];
@@ -2515,7 +2521,6 @@ function connect(){
     if(data.type==="init"){
       updateTotal(data.total);
       serverOutdated = !(data.version>=5);
-      if(serverOutdated) showToast("Sunucu eski sürümde: güncel server.js dosyasını Render'a yükleyip deploy et (piksel sayacı ve klanlar için).");
       boardMap=new Map(data.board.map(p=>[p.x+","+p.y, p.color]));
       drawBoard(); tplDirty();
       boardLoaded=true; connTries=0; connDiag(""); loadingMsg.classList.add("hidden");
@@ -2540,7 +2545,9 @@ function connect(){
     if(data.type==="chat_blocked"){ showChatBlockedNotice(data.reason); }
     if(data.type==="online"){ updateOnlineCount(data.count); updateTotal(data.total); }
     if(data.type==="my_pixels"){ onMyPixels(data.n); }
-    if(data.type==="auth_ok"){ handleAuthOk(data); }
+    if(data.type==="auth_ok"){ if(data.action==="resume"){ loggedInUsername=data.username; setModState(!!data.moderator,!!data.founder); localStorage.setItem("placeturk_logged_in_as",loggedInUsername); updateLoggedInUI(); showToast("Yeniden giriş yapıldı."); } else handleAuthOk(data); }
+    if(data.type==="session" && typeof data.token==="string"){ try{ localStorage.setItem("pt_session",data.token); }catch(_){} }
+    if(data.type==="session_invalid"){ try{ localStorage.removeItem("pt_session"); }catch(_){} if(data.reason) showToast(data.reason); }
     if(data.type==="auth_error"){ handleAuthError(data); }
     if(data.type==="need_human"){ handleNeedHuman(data); }
     if(data.type==="captcha"){ humanImg.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(data.svg); humanId=data.id; humanAnswer.value=""; setTimeout(()=>humanAnswer.focus(),50); }
@@ -2583,20 +2590,25 @@ function connect(){
   // Ucretsiz sunucular hareketsizlikte uyuyabilir; baglanti koparsa
   // birkac saniye sonra otomatik yeniden baglanmayi dene.
   socket.onclose=(ev)=>{
-    if(!boardLoaded){ connDiag("Deneme "+connTries+": bağlanılamadı, tekrar deneniyor..."); if(connTries>=2) probeBackend(ev&&ev.code); }
+    if(sockRef!==socket) return; // eski soket
+    if(!boardLoaded){
+      connDiag(connTries<3 ? "" : connTries<6 ? "Sunucu uyanıyor olabilir, bu bir dakika kadar sürebilir..." : "Bağlantı kurulamıyor. İnternet bağlantını kontrol edip tekrar dene.");
+    }
+    let hasTok=false; try{ hasTok=!!localStorage.getItem("pt_session"); }catch(_){}
     // Sunucu tarafinda oturum baglantiyla birlikte duser; arayuz hala "giris yapmis"
     // gorunurse klan/sohbet islemleri sessizce calismaz. Bu yuzden durumu sifirla.
     if(loggedInUsername){
       loggedInUsername = null; myPixels = 0; renderCounts(); setModState(false);
       handleMyClans({clans:[]}); clanInvites=[]; renderClanInvites();
       updateLoggedInUI();
-      showToast("Bağlantı koptu, tekrar giriş yapman gerekiyor.");
+      showToast(hasTok ? "Bağlantı koptu, yeniden bağlanılıyor..." : "Bağlantı koptu, tekrar giriş yapman gerekiyor.");
     }
-    setTimeout(connect,3000);
+    scheduleReconnect();
   };
   socket.onerror=()=>{ socket.close(); };
 }
 connect();
+document.getElementById("connRetry").addEventListener("click",()=>{ connTries=0; connDiag(""); clearTimeout(reconnectTimer); try{socket.close();}catch(_){} connect(); });
 
 /* Çizim */
 function drawBoard(){
