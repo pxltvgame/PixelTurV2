@@ -806,6 +806,7 @@ wss.on("connection", async (ws, req) => {
   ws.isAlive = true;
   ws.on("pong", () => { ws.isAlive = true; });
   ws.on("error", () => {});
+  if (!dbReady) { try { ws.close(1013, "Baslatiliyor"); } catch (_) {} return; }
 
   // --- Bot korumasi: ban / baglanti sayisi / baglanti hizi ---
   noteConn();
@@ -1927,7 +1928,10 @@ const PORT = process.env.PORT || 3000;
 
 // Neon ucretsiz planda veritabani bosta uyuyabilir; ilk baglanti birkac saniye surebilir.
 // Hata olursa kapanmak yerine tekrar dener (Render'da cokme dongusunu onler).
+let dbReady = false;
 async function startUp() {
+  // Port hemen acilsin: Render uyaninca /health aninda cevap versin, DB hazirlanirken istemciler tekrar denesin
+  server.listen(PORT, () => { console.log(`PixelTur V2 backend ${PORT} portunda calisiyor (veritabani hazirlaniyor)`); });
   for (let attempt = 1; ; attempt++) {
     try {
       await ensureSchema();
@@ -1940,8 +1944,7 @@ async function startUp() {
       await new Promise((r) => setTimeout(r, Math.min(3000 * attempt, 15000)));
     }
   }
-  server.listen(PORT, () => {
-    console.log(`PixelTur V2 backend ${PORT} portunda calisiyor`);
-  });
+  dbReady = true;
+  console.log("Veritabani hazir, oyuncular kabul ediliyor");
 }
 startUp();
